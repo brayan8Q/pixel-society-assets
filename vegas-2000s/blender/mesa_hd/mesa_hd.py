@@ -9,6 +9,7 @@ Uso:
           [--res 1920x1200] [--spp 256] [--dev GPU|CPU] [--blend escena.blend]
           [--bake DIR --bake_res 4096 --bake_spp 128 --bake_que mesa,silla,dealer]
           [--dealer dealer.glb --pose base|da]
+          [--pano foto360.png --pano_res 8192]
 --tex: carpeta de texturas_mesa.py.  --ph: texturas CC0 de Poly Haven (madera, cuero, terciopelo).
 """
 import bpy, bmesh, math, os, random, sys
@@ -453,6 +454,19 @@ if OUT:
     import time
     for nombre in CAM.split(','):                     # varias cámaras en una sola pasada: --cam asiento,tres,cerca --out foto_{cam}.png
         t1 = time.time(); S.camera = CAMS[nombre]; S.render.filepath = os.path.abspath(OUT.replace('{cam}', nombre)); bpy.ops.render.render(write_still=True); print('render listo', nombre, round(time.time() - t1, 1), 's', flush=True)
+
+# ------------------------------------------------------------------ foto de 360° desde el asiento: --pano foto.png [--pano_res 8192] [--pano_f 5.6]
+# Es el fondo que el juego pone al sentarte. La mesa, sus bancos, la mano y la dealer no salen en la foto (en el juego van encima, en vivo),
+# pero siguen dando sombra y rebote: los originales se sacan de la vista y se pone una copia que la cámara no ve.
+if arg('pano'):
+    import time
+    t1 = time.time(); excluye(vl.layer_collection, CONJ.name); e = inst(CONJ, 0, 0, 0, 'mesa_sin_camara'); e.visible_camera = False
+    for o in list(MANO.objects) + ([DEALER] if DEALER else []): o.visible_camera = False
+    d = bpy.data.cameras.new('pano'); d.type = 'PANO'; d.panorama_type = 'EQUIRECTANGULAR'; d.lens = 12 / math.tan(math.radians(30)); d.clip_start = .05
+    d.dof.use_dof = True; d.dof.focus_distance = 1.3; d.dof.aperture_fstop = float(arg('pano_f', '5.6'))
+    o = bpy.data.objects.new('pano', d); SALA.objects.link(o); o.location = (0, -1.28, 1.36); o.rotation_euler = (PI / 2, 0, 0); S.camera = o
+    n = int(arg('pano_res', '8192')); S.render.resolution_x, S.render.resolution_y = n, n // 2; S.render.filepath = os.path.abspath(arg('pano')); bpy.ops.render.render(write_still=True)
+    print('pano listo', round(time.time() - t1, 1), 's', flush=True)
 
 # ------------------------------------------------------------------ horneado
 # Junta unas piezas en una sola malla, le hace un UV sin traslapes y hornea ahí la luz con todo y color.
