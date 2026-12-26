@@ -30,16 +30,20 @@ LV.tex = (w, h, draw, rep = true) => {
 };
 
 /* Texturas físicas hechas en blender/texturas.py */
-const loadT = (k, n) => { const t = new THREE.Texture(), im = new Image(); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; im.onload = () => { t.image = im; t.needsUpdate = true; LV.texReady = (LV.texReady || 0) + 1; }; im.src = window.TEXTURAS[k]; return t; };
+const loadT = (k, n) => { const t = new THREE.Texture(), im = new Image(); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = LV.mobile ? 4 : 16; im.onload = () => { t.image = im; t.needsUpdate = true; LV.texReady = (LV.texReady || 0) + 1; }; im.src = window.TEXTURAS[k]; return t; };
 const T = LV.T = {}; for (const k in window.TEXTURAS) T[k] = loadT(k);
-const D = LV.u; D.dt = { value: T.concreto }; D.dn = { value: T.concreto_n }; D.at = { value: T.asfalto }; D.an = { value: T.asfalto_n };
+const D = LV.u; D.dt = { value: T.estuco || T.concreto }; D.dn = { value: T.estuco_n || T.concreto_n };
+/* cielos reales (HDRI de Poly Haven comprimido); el shader deshace la compresión */
+LV.sky = {}; for (const k in window.CIELOS || {}) { const c = window.CIELOS[k], t = new THREE.Texture(), im = new Image(); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.minFilter = t.magFilter = THREE.LinearFilter; t.generateMipmaps = false; im.onload = () => { t.image = im; t.needsUpdate = true; c.ready = true; }; im.src = c.img; LV.sky[k] = { t, c }; }
+LV.skyGL = 'uniform sampler2D uSky;uniform vec3 uSkyP;vec3 cieloFoto(vec3 n){float u=fract(atan(n.x,n.z)*.15915494+uSkyP.y),v=clamp(.5+asin(clamp(n.y,-1.,1.))*.31830989,.003,.997);vec3 s=texture2D(uSky,vec2(u,v)).rgb;return min(s/(1.004-s),vec3(24.))*uSkyP.x;}\n'; D.at = { value: T.asfalto }; D.an = { value: T.asfalto_n };
 D.rTex = { value: null }; D.rMat = { value: new THREE.Matrix4() }; D.rOn = { value: 0 }; D.wet = { value: 1 };
 
 /* PBR + aLit (reflectores que bañan la fachada) + grano de concreto en coordenadas de mundo u objeto */
 const litPatch = (m, o = {}) => {
   m.userData.det = o.det ?? .8; m.userData.local = !!o.local;
-  m.customProgramCacheKey = () => 'lit' + m.userData.local; m.onBeforeCompile = s => {
-    s.uniforms.uLit = D.lit; s.uniforms.uDt = D.dt; s.uniforms.uDn = D.dn; s.uniforms.uDk = { value: m.userData.det };
+  const sc = (o.sc || .31).toFixed(3), bp = (o.bump ?? .4).toFixed(2), ak = (o.alb ?? 1).toFixed(2);
+  m.customProgramCacheKey = () => 'lit' + m.userData.local + sc + bp + ak; m.onBeforeCompile = s => {
+    s.uniforms.uLit = D.lit; s.uniforms.uDt = o.tex ? { value: T[o.tex] } : D.dt; s.uniforms.uDn = o.tex ? { value: T[o.tex + '_n'] } : D.dn; s.uniforms.uDk = { value: m.userData.det };
     s.vertexShader = 'attribute float aLit;varying float vLit;varying vec3 vWp,vWn;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
 vLit=aLit;vWp=transformed;vWn=normal;${m.userData.local ? '' : `
 #ifdef USE_INSTANCING
@@ -48,11 +52,11 @@ vWp=(instanceMatrix*vec4(vWp,1.)).xyz;
 vWp=(modelMatrix*vec4(vWp,1.)).xyz;vWn=mat3(modelMatrix)*vWn;`}`);
     s.fragmentShader = 'uniform float uLit,uDk;uniform sampler2D uDt,uDn;varying float vLit;varying vec3 vWp,vWn;\n' + s.fragmentShader
       .replace('#include <color_fragment>', `#include <color_fragment>
-vec3 dA=abs(vWn);bool dY=dA.y>max(dA.x,dA.z),dX=dA.x>dA.z;vec2 dU=dY?vWp.xz:dX?vWp.zy:vWp.xy;vec3 dT=texture2D(uDt,dU*.31).rgb;float dS=texture2D(uDt,dU*.037+.3).b;
-diffuseColor.rgb*=mix(1.,(.5+1.*dT.r)*(.66+.68*dS),uDk);`)
+vec3 dA=abs(vWn);bool dY=dA.y>max(dA.x,dA.z),dX=dA.x>dA.z;vec2 dU=dY?vWp.xz:dX?vWp.zy:vWp.xy;vec3 dT=texture2D(uDt,dU*${sc}).rgb;float dS=texture2D(uDt,dU*.037+.3).b;
+diffuseColor.rgb*=mix(1.,(1.+(dT.r-.5)*1.1*${ak})*(.8+.4*dS),uDk);`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=clamp(roughnessFactor+(dT.g-.6)*.5*uDk,.06,1.);')
       .replace('#include <normal_fragment_maps>', LV.mobile ? '#include <normal_fragment_maps>' : `#include <normal_fragment_maps>
-{vec3 q=texture2D(uDn,dU*.31).rgb*2.-1.;vec3 w=dY?vec3(q.x,0.,-q.y):dX?vec3(0.,q.y,q.x):vec3(q.x,q.y,0.);normal=normalize(normal+(viewMatrix*vec4(w*.4*uDk,0.)).xyz);}`)
+{vec3 q=texture2D(uDn,dU*${sc}).rgb*2.-1.;vec3 w=dY?vec3(q.x,0.,-q.y):dX?vec3(0.,q.y,q.x):vec3(q.x,q.y,0.);normal=normalize(normal+(viewMatrix*vec4(w*${bp}*uDk,0.)).xyz);}`)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance*=uLit;totalEmissiveRadiance+=diffuseColor.rgb*vLit*uLit*(.5+.4*dT.r*uDk);');
   };
   return m;
@@ -60,6 +64,12 @@ diffuseColor.rgb*=mix(1.,(.5+1.*dT.r)*(.66+.68*dS),uDk);`)
 LV.litPatch = litPatch;
 const M = LV.mats, Std = o => new THREE.MeshStandardMaterial(o);
 M.solid = litPatch(Std({ vertexColors: true, side: THREE.DoubleSide, roughness: .78, metalness: 0 }));
+/* materiales con foto propia: se eligen por pieza o por casino (LV.CASAMAT) */
+M.piedra = litPatch(Std({ vertexColors: true, side: THREE.DoubleSide, roughness: .82, metalness: 0 }), { tex: 'piedra', sc: .26, bump: .7, det: 1 });
+M.ladrillo = litPatch(Std({ vertexColors: true, side: THREE.DoubleSide, roughness: .86, metalness: 0 }), { tex: 'ladrillo', sc: .8, bump: .8, det: 1 });
+M.teja = litPatch(Std({ vertexColors: true, side: THREE.DoubleSide, roughness: .8, metalness: 0 }), { tex: 'teja', sc: .5, bump: .9, det: 1 });
+M.madera = litPatch(Std({ vertexColors: true, side: THREE.DoubleSide, roughness: .7, metalness: 0 }), { tex: 'madera', sc: .42, bump: .6, det: 1 });
+M.pasto = litPatch(Std({ vertexColors: true, side: THREE.DoubleSide, roughness: 1, metalness: 0 }), { tex: 'pasto', sc: .36, bump: 1., det: 1, alb: 1.2 });
 M.prop = litPatch(Std({ vertexColors: true, roughness: .5, metalness: .05 }), { det: .28, local: true });
 M.paint = litPatch(Std({ vertexColors: true, roughness: .2, metalness: .35, envMapIntensity: 1.5 }), { det: .04, local: true });
 M.metal = litPatch(Std({ vertexColors: true, side: THREE.DoubleSide, roughness: .24, metalness: .9, envMapIntensity: 1.4 }), { det: .15 });
@@ -72,7 +82,7 @@ const floorMat = (kind, o = {}) => {
     s.fragmentShader = `uniform float uLit,uRO,uWet;uniform sampler2D uDt,uDn,uRT;varying float vLit;varying vec3 vWp;varying vec4 vR;\n` + s.fragmentShader
       .replace('#include <color_fragment>', `#include <color_fragment>
 vec3 dT=texture2D(uDt,vWp.xz*${(o.scale || .22).toFixed(3)}).rgb;float dS=texture2D(uDt,vWp.xz*.0213+.17).b,dV=texture2D(uDt,vWp.zx*.0067).b;float wet=uWet*${a ? 'smoothstep(.36,.66,dS*.6+dV*.5)' : (o.wet ?? .5).toFixed(2)};
-diffuseColor.rgb*=${o.flat ? '1.' : '(.42+1.15*dT.r)*(.72+.5*dS)'}*(1.-.42*wet*${a ? '1.' : '.3'});`)
+diffuseColor.rgb*=${o.flat ? '1.' : '(1.+(dT.r-.5)*1.15)*(.82+.36*dS)'}*(1.-.42*wet*${a ? '1.' : '.3'});`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,${a ? '.08' : roughNum(o.wetRough ?? .3)},wet);`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\nvec3 qN=texture2D(uDn,vWp.xz*${(o.scale || .22).toFixed(3)}).rgb*2.-1.;normal=normalize(normal+(viewMatrix*vec4(vec3(qN.x,0.,-qN.y)*${(o.bump ?? .5).toFixed(2)}*(1.-.75*wet),0.)).xyz);`)
       .replace('#include <opaque_fragment>', `if(uRO>.5){vec2 ru=vR.xy/vR.w+qN.xy*${(o.wob ?? .02).toFixed(3)}*(1.-.6*wet);vec3 V=normalize(cameraPosition-vWp);float F=.04+.96*pow(1.-max(V.y,0.),4.);float bl=${(o.blur ?? .05).toFixed(3)}*(1.25-wet);vec3 r=vec3(0.);float ws=0.;for(int i=0;i<9;i++){float f=(float(i)-3.)/5.;float w=1.-abs(f)*.6;r+=min(texture2D(uRT,ru+vec2(fract(f*7.3)*.12-.06,f)*bl).rgb,vec3(7.))*w;ws+=w;}outgoingLight+=r/ws*(F*${(o.refl ?? 1).toFixed(2)}+${(o.base ?? .03).toFixed(3)})*(.12+.88*wet);}
