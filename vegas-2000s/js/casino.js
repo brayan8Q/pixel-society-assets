@@ -4,7 +4,7 @@
 const LV = window.LV, I = LV.interior, { S, G, ML, PR, PT, losa, anillo, inst, tinte, maquinas, tea, MURO, ESTILO, CALLE, ALTO, CENTRO, alfombra, cieloT, vitralT, mix } = I, PI = Math.PI, H2 = PI / 2, BC = '"Barlow Condensed"', mob = LV.mobile;
 const W = 60, D = 78, X = W / 2, Z = D / 2, n0 = s => parseInt(s.slice(1), 16);
 const SOMBRA = new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: .8, depthWrite: false, alphaMap: LV.tex(128, 128, g => { g.fillStyle = '#000'; g.fillRect(0, 0, 128, 128); g.filter = 'blur(12px)'; g.fillStyle = '#fff'; g.fillRect(26, 26, 76, 76); }, false), polygonOffset: true, polygonOffsetFactor: -2 });
-const LUZ_SALAS = ['bellagio'], LUZ_TEX = {};      /* casinos con la luz del piso horneada (js/luz/<id>.js) */
+const LUZ_SALAS = ['bellagio', 'caesars', 'excalibur', 'imperial', 'luxor', 'mandalay', 'mgm', 'mirage', 'nyny', 'paris', 'ti', 'venetian'], LUZ_TEX = {};      /* casinos con la luz del piso horneada (js/luz/<id>.js) */
 const sombra = (k, x, z, w, d, y = .02) => { if (sombra.no) return;      /* la sala trae la luz del piso horneada: ya tiene sus sombras de verdad */ const g = new THREE.PlaneGeometry(w * 1.7, d * 1.7); g.rotateX(-H2); k.add(SOMBRA, g, x, y, z, 0xffffff); };
 /* piezas horneadas en Cycles (blender/mesa_hd): una sola malla con la luz ya pintada en la textura */
 const hdMat = (D, k, lado, brillo = 0, verde = 0, gan = 1) => { const m = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }), t = new THREE.Texture(), im = new Image(); m.userData.hd = 1; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = mob ? 4 : 16; m.color.setScalar((D.k ? D.k / .86 : k) * gan);      /* D.k: calibración de empaca.py; .86 es la exposición de la sala */
@@ -25,6 +25,9 @@ const hdGeo = D => { const b = Uint8Array.from(atob(D.bin), c => c.charCodeAt(0)
 const hdInst = (H, L, giro = 0) => { H.g = H.g || hdGeo(H.D); const I = new THREE.InstancedMesh(H.g, H.m, L.length), M = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), u = new THREE.Vector3(1, 1, 1);
   L.forEach(([x, y, z, r], i) => { M.compose(v.set(x, y, z), q.setFromEuler(e.set(0, (r || 0) + giro, 0)), u); I.setMatrixAt(i, M); }); I.frustumCulled = false; return I; };
 const MESA = window.MESA_HD && { D: window.MESA_HD, m: hdMat(window.MESA_HD, .86, 2048, .8, 1) }, SILLA = !mob && window.SILLA_HD && { D: window.SILLA_HD, m: hdMat(window.SILLA_HD, .86, 1024, .3) };
+/* tragamonedas horneada: el mueble viene de Cycles; lo que brilla (vela, botones, vidrios con su dibujo) sigue siendo del juego */
+const MAQ = !mob && window.MAQUINA_HD && { D: window.MAQUINA_HD, m: hdMat(window.MAQUINA_HD, .86, 1024) };
+if (MAQ) I.maquinaHD = L => { const g = inst(tinte.maquina(), L); if (g.children.length > 1) g.remove(g.children[0]); g.add(hdInst(MAQ, L)); return g; };
 const mesaHD = L => MESA ? hdInst(MESA, L) : inst('mesa_bj', L), sillasHD = L => SILLA ? hdInst(SILLA, L, PI) : inst(tinte.silla(), L);
 /* la dealer en 3D con esqueleto (blender/mesa_hd/dealer.py): malla con piel, luz horneada y dos poses (manos en la mesa / repartiendo) que se mezclan */
 const lerp = LV.lerp, DEALER = !mob && window.DEALER_HD && { D: window.DEALER_HD, m: hdMat(window.DEALER_HD, .9, 1024, 0, 0, 1.3) };

@@ -28,7 +28,7 @@ bpy.ops.wm.read_factory_settings(use_empty=True)
 S = bpy.context.scene
 def col(name, padre=None):
     c = bpy.data.collections.new(name); (padre or S.collection).children.link(c); return c
-CONJ = col('conjunto'); MESA = col('mesa', CONJ); SILLAS = col('sillas', CONJ); MANO = col('mano'); SALA = col('sala'); SLOT = col('tragamonedas')
+CONJ = col('conjunto'); MESA = col('mesa', CONJ); SILLAS = col('sillas', CONJ); MANO = col('mano'); SALA = col('sala')
 
 # ------------------------------------------------------------------ materiales
 def img(p, cs='sRGB'):
@@ -365,29 +365,80 @@ for i in range(-9, 10):
         if (i + j) % 2: continue
         r = bmesh.ops.create_circle(bm, cap_ends=True, segments=14, radius=.075, matrix=Matrix.Translation((i * 2.0 + (j % 2) * 1.0, j * 1.9, 4.29)))
 o = obj('focos_techo', bm, luz_mat('m_foco', (1., .78, .5), 60.), SALA, liso=False); o.visible_diffuse = False
-# tragamonedas: caja oscura con pantalla y remate encendidos
-SLOTS = [SLOT, col('tragamonedas2'), col('tragamonedas3'), col('tragamonedas4')]
-for i, (sc, rc, alto) in enumerate(zip(SLOTS, ((1., .25, .02), (.02, .2, 1.), (1., .02, .12), (.05, .8, .2)), (1.22, 1.22, 1.38, 1.1))):
-    caja('slot_cuerpo', 0, 0, 0, .58, .55, alto, mat('m_slot%d' % i, color=(.02, .02, .05), rough=.3, metal=.6), sc, bisel=.02)
-    o = plano('slot_pantalla', 0, -.281, alto - .42, .5, .7, mat_img('m_pantalla', 'pantalla.png', emit=1.0, rough=.1), sc, rot=(PI / 2, 0, 0), k=1.)
-    for l in o.data.uv_layers[0].data: l.uv = (l.uv[0] / .5 + .5, l.uv[1] / .7 + .5)
-    caja('slot_remate', 0, .02, alto, .58, .3, .26, luz_mat('m_remate%d' % i, rc, .5), sc, bisel=.02)
-    bm = bmesh.new(); bmesh.ops.create_cone(bm, cap_ends=True, segments=12, radius1=.03, radius2=.03, depth=.12); o = obj('slot_vela', bm, luz_mat('m_vela', (.3, .6, 1.), 14.), sc); o.location = (0, 0, alto + .32)
+# tragamonedas de rodillos de principios de los 2000, genérica y sin marca: mueble oscuro con molduras de cromo, repisa de
+# botones, charola y palanca. Tiene las medidas de la del juego (blender/modelos.py) para que sus vidrios encendidos y sus
+# dibujos caigan en su lugar. Ejes: frente hacia -Y. `c` recibe el mueble (lo que se hornea) y `cl` lo que alumbra.
+M['maq_mueble'] = mat('maq_mueble', color=(.028, .028, .032), rough=.34, coat=.5, coat_rough=.12); M['maq_perilla'] = mat('maq_perilla', color=(.5, .015, .02), rough=.15, coat=1., coat_rough=.03)
+def maquina(c, cl, x0=0., y0=0., luz_c=(1., .72, .45), k=1.3):
+    antes = {o.name for o in bpy.data.objects}; cr, al = M['cromo'], M['aluminio']
+    def cj(name, x, y, zc, w, d, h, m, bis=.005, rx=0.): o = caja(name, x, y, zc - h / 2, w, d, h, m, c, bisel=bis); o.rotation_euler.x = rx; return o
+    def cono(name, r0, r1, h, loc, m, seg=20, rot=(0, 0, 0), cc=None):
+        bm = bmesh.new(); bmesh.ops.create_cone(bm, cap_ends=True, segments=seg, radius1=r0, radius2=r1, depth=h); o = obj(name, bm, m, cc or c); o.location = loc; o.rotation_euler = rot; return o
+    def tubo(name, a, b, r, m):
+        a, b = Vector(a), Vector(b); o = cono(name, r, r, (b - a).length, (a + b) / 2, m, seg=12); o.rotation_euler = (b - a).to_track_quat('Z', 'Y').to_euler(); return o
+    # mueble: perfil de lado (y, z) estirado a lo ancho
+    pts = [(.3, 0), (-.24, 0), (-.26, .5), (-.44, .62), (-.44, .68), (-.2, .8), (-.1, 1.32), (-.1, 1.62), (.3, 1.62)]; bm = bmesh.new(); n = len(pts)
+    a = [bm.verts.new((-.3, y, z)) for y, z in pts]; b = [bm.verts.new((.3, y, z)) for y, z in pts]
+    for i in range(n): bm.faces.new((a[i], a[(i + 1) % n], b[(i + 1) % n], b[i]))
+    bm.faces.new(a[::-1]); bm.faces.new(b); bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4]); o = obj('maq_mueble', bm, M['maq_mueble'], c, liso=False)
+    mod(o, 'BEVEL', width=.012, segments=3, limit_method='ANGLE', angle_limit=math.radians(25)); [setattr(q, 'use_smooth', True) for q in o.data.polygons]; suave(o)
+    for s in (-1, 1):
+        cj('maq_lado', s * .312, .03, .81, .024, .5, 1.58, M['negro'], bis=.006)
+        cj('maq_mold', s * .285, -.262, .29, .03, .02, .42, cr, bis=.008); cj('maq_mold', s * .285, -.158, 1.0615, .03, .02, .5, cr, bis=.008, rx=-.19); cj('maq_mold', s * .285, -.108, 1.47, .03, .02, .26, cr, bis=.008)
+        cj('maq_marco', s * .26, -.262, .28, .02, .024, .36, cr); cj('maq_marco', s * .26, -.108, 1.46, .02, .022, .24, cr)
+    for z in (.09, .47): cj('maq_marco', 0, -.262, z, .54, .024, .02, cr)
+    for z in (1.33, 1.59): cj('maq_marco', 0, -.108, z, .54, .022, .02, cr)
+    cj('maq_rodillos', 0, -.14, 1.05, .5, .03, .36, cr, bis=.006, rx=-.19)                    # marco de los rodillos, echado hacia atrás
+    cj('maq_tapa', 0, .1, 1.63, .6, .38, .06, al, bis=.012); cj('maq_zoclo', 0, -.252, .04, .6, .012, .07, cr, bis=.004)
+    cj('maq_repisa', 0, -.3207, .7413, .56, .25, .003, al, bis=.001, rx=.4636); cj('maq_borde', 0, -.445, .65, .625, .03, .07, cr, bis=.012); cj('maq_ranura', .24, -.3, .757, .06, .1, .014, cr, bis=.004, rx=.4636)
+    # corona: aro de cromo y tapa trasera
+    bm = bmesh.new(); R1, r1, n1s, n2s = .262, .014, 40, 8; an = [[bm.verts.new(((R1 + r1 * math.cos(j / n2s * 2 * PI)) * math.cos(i / n1s * 2 * PI), (R1 + r1 * math.cos(j / n2s * 2 * PI)) * math.sin(i / n1s * 2 * PI), r1 * math.sin(j / n2s * 2 * PI))) for j in range(n2s)] for i in range(n1s)]
+    for i in range(n1s):
+        for j in range(n2s): bm.faces.new((an[i][j], an[(i + 1) % n1s][j], an[(i + 1) % n1s][(j + 1) % n2s], an[i][(j + 1) % n2s]))
+    o = obj('maq_aro', bm, cr, c); o.location = (0, -.128, 1.62); o.rotation_euler.x = PI / 2
+    cono('maq_corona_atras', .262, .262, .03, (0, -.085, 1.62), M['negro'], seg=40, rot=(PI / 2, 0, 0))
+    # vela: poste y tapa
+    cono('maq_poste', .012, .012, .2, (0, .02, 1.76), cr, seg=10); cono('maq_poste_base', .04, .034, .014, (0, .02, 1.667), cr); cono('maq_vela_tapa', .034, .03, .012, (0, .02, 1.996), cr)
+    # charola de monedas
+    perf = [(0, .02), (.12, 0), (.17, .05), (.18, .09), (.165, .09), (.13, .04), (0, .035)]; bm = bmesh.new(); seg = 24
+    an = [[bm.verts.new((r * math.cos(j / seg * 2 * PI) * 1.25, r * math.sin(j / seg * 2 * PI) * .7, h)) for j in range(seg)] if r > 1e-6 else [bm.verts.new((0, 0, h))] for r, h in perf]
+    for p_, q_ in zip(an, an[1:]):
+        for j in range(seg):
+            if len(p_) == 1: bm.faces.new((p_[0], q_[j], q_[(j + 1) % seg]))
+            elif len(q_) == 1: bm.faces.new((p_[j], p_[(j + 1) % seg], q_[0]))
+            else: bm.faces.new((p_[j], p_[(j + 1) % seg], q_[(j + 1) % seg], q_[j]))
+    o = obj('maq_charola', bm, cr, c); o.location = (0, -.36, .5)
+    # palanca
+    cono('maq_eje', .045, .045, .05, (.335, -.02, .78), cr, rot=(0, PI / 2, 0)); tubo('maq_brazo', (.37, -.02, .78), (.385, -.05, .95), .015, cr); tubo('maq_brazo', (.385, -.05, .95), (.385, -.02, 1.2), .013, cr)
+    bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=16, v_segments=10, radius=.042); o = obj('maq_perilla', bm, M['maq_perilla'], c); o.location = (.385, -.02, 1.23)
+    # lo que alumbra: vidrios, botones y vela (en el juego son piezas aparte, con su dibujo y su brillo)
+    lm = luz_mat('m_maq_%.2f_%.2f_%.2f' % tuple(luz_c), luz_c, k)
+    plano('maq_v_panza', 0, -.2655, .28, .49, .35, lm, cl, rot=(PI / 2, 0, 0)); plano('maq_v_rodillos', 0, -.158, 1.05, .44, .3, luz_mat('m_maq_rod', (1., .93, .8), k), cl, rot=(PI / 2 - .19, 0, 0)); plano('maq_v_marq', 0, -.112, 1.46, .49, .23, lm, cl, rot=(PI / 2, 0, 0))
+    bm = bmesh.new(); bmesh.ops.create_circle(bm, cap_ends=True, segments=32, radius=.25); o = obj('maq_v_corona', bm, lm, cl, liso=False); o.location = (0, -.139, 1.62); o.rotation_euler.x = PI / 2
+    for i, q in enumerate(((1., .08, .08), (1., .55, .08), (1., 1., 1.), (.1, .4, 1.), (.1, .9, .3))): cono('maq_boton', .03, .027, .025, (-.18 + i * .09, -.335, .7175), luz_mat('m_maq_b%d' % i, q, 2.), seg=12, cc=cl)
+    cono('maq_vela', .03, .03, .07, (0, .02, 1.895), luz_mat('m_maq_vela1', (1., .8, .2), 3.), seg=12, cc=cl); cono('maq_vela', .032, .032, .06, (0, .02, 1.96), luz_mat('m_maq_vela2', (1., .1, .12), 3.), seg=12, cc=cl)
+    nuevos = [o for o in bpy.data.objects if o.name not in antes]; B = [o for o in nuevos if o.data.materials[0].name.startswith('m_maq')]; A = [o for o in nuevos if o not in B]
+    for o in nuevos: o.location.x += x0; o.location.y += y0
+    return A, B
+MAQ = col('maquina'); MAQ_L = [col('maquina_luz%d' % i) for i in range(4)]; NADA = col('maquina_nada')        # 4 juegos de vidrios de distinto color sobre el mismo mueble
+for i, q in enumerate(((1., .72, .45), (.35, .6, 1.), (1., .3, .25), (.4, 1., .55))): maquina(MAQ if i == 0 else NADA, MAQ_L[i], luz_c=q)
+MAQ_XY = (2.76, 12.4)                                    # la que se hornea: una de verdad, en su fila, con vecinas a los lados
+MAQ_R, MAQ_RL = maquina(SALA, SALA, *MAQ_XY)
 def inst(c, x, y, rz, name):
     e = bpy.data.objects.new(name, None); e.instance_type = 'COLLECTION'; e.instance_collection = c; e.location = (x, y, 0); e.rotation_euler.z = rz; SALA.objects.link(e); return e
 for (x, y, rz) in ((3.4, 0, 0), (-3.4, 0, 0), (0, 3.5, PI), (3.4, 3.5, PI), (-3.4, 3.5, PI), (6.8, 0, 0), (-6.8, 0, 0), (6.8, 3.5, PI), (-6.8, 3.5, PI)): inst(CONJ, x, y, rz, 'otra_mesa')
 for fila_y, rz in ((8.4, 0), (9.6, PI), (12.4, 0), (13.6, PI), (16.4, 0)):
-    for i in range(-13, 14):
-        if i in (-8, -7, 0, 7, 8): continue
-        inst(random.choice(SLOTS), i * .7, fila_y, rz, 'slot')
+    for i in range(-10, 11):                                   # cada .92 m, como en el juego
+        if i in (-6, 0, 6) or (round(i * .92, 2), fila_y) == MAQ_XY: continue
+        inst(MAQ, i * .92, fila_y, rz, 'maquina'); inst(random.choice(MAQ_L), i * .92, fila_y, rz, 'maquina_luz')
 for sx in (-1, 1):
-    for j in range(10): inst(random.choice(SLOTS), sx * 10.4, -4 + j * .7, -sx * PI / 2, 'slot')
+    for j in range(8): inst(MAQ, sx * 10.4, -4 + j * .92, -sx * PI / 2, 'maquina'); inst(random.choice(MAQ_L), sx * 10.4, -4 + j * .92, -sx * PI / 2, 'maquina_luz')
 vl = bpy.context.view_layer
 def excluye(lc, name):
     for ch in lc.children:
         if ch.name == name: ch.exclude = True
         excluye(ch, name)
-for sc in SLOTS: excluye(vl.layer_collection, sc.name)
+for sc in [MAQ, NADA] + MAQ_L: excluye(vl.layer_collection, sc.name)
 
 KL = float(arg('luz', '.12'))
 def luz(name, tipo, x, y, z, w, color=(1., .82, .62), rot=(0, 0, 0), **kw):
@@ -418,7 +469,8 @@ CAMS = {'asiento': camara('asiento', (0, -1.28, 1.36), rot=(PI / 2 - .29, 0, 0),
         'tres': camara('tres', (2.35, -2.95, 2.0), mira=(-.02, -.1, .78), lente=36, foco=3.75, f=3.5),
         'cerca': camara('cerca', (.36, -1.0, 1.25), mira=(.02, -.46, .93), lente=42, foco=.72, f=5.),
         'dealer': camara('dealer', (.42, -.95, 1.42), mira=(0, .42, 1.2), lente=38, foco=1.45, f=4.),
-        'lado': camara('lado', (1.9, .35, 1.5), mira=(0, .3, 1.05), lente=40, foco=1.9, f=4.)}
+        'lado': camara('lado', (1.9, .35, 1.5), mira=(0, .3, 1.05), lente=40, foco=1.9, f=4.),
+        'maquina': camara('maquina', (MAQ_XY[0] - .75, MAQ_XY[1] - 2.15, 1.3), mira=(MAQ_XY[0] + .05, MAQ_XY[1], .92), lente=20, foco=1.9, f=8.)}
 S.camera = CAMS[CAM.split(',')[0]]
 
 # ------------------------------------------------------------------ render
@@ -550,6 +602,7 @@ if BAKE:
     w.node_tree.nodes['Background'].inputs[0].default_value = (.5, .38, .27, 1); w.node_tree.nodes['Background'].inputs[1].default_value = .45      # luz de relleno pareja: en el juego la base no debe quedar negra
     QUE = arg('bake_que', 'mesa').split(',')
     if 'dealer' in QUE and DEALER: hornea_uv('dealer', DEALER, min(BAKE_RES, 2048))
+    if 'maquina' in QUE: hornea('maquina', MAQ_R, org=MAQ_XY, res=min(BAKE_RES, 2048), smart=True, decima=float(arg('maq_dec', '.55')), pesos={'maq_mueble': .8, 'negro': .6})
     if 'silla' in QUE: hornea('silla', SILLA_C, org=(ASIENTOS[2][0], ASIENTOS[2][1]), res=min(BAKE_RES, 2048), smart=True, decima=.45)
     if 'mesa' in QUE:      # la mano en juego se esconde para que sus sombras no queden pintadas en el paño
         hornea('mesa', list(MESA.objects), ocultar=list(MANO.objects), res=BAKE_RES, pesos={'pano': 1.5, 'm_letrero': 1.6, 'madera': .6, 'madera_osc': .6, 'negro': .5, 'laton': .7})
