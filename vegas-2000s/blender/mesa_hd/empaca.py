@@ -4,6 +4,8 @@ Pieza:  python empaca.py DIR_HORNEADO SALIDA.js [lado_px] [calidad_jpg] [nombre]
         malla (<nombre>_hd.bin/.json) + textura (<nombre>_horneada.png) -> window.<NOMBRE>_HD   (mesa, silla, dealer...)
 Foto de 360° desde el asiento:
         python empaca.py --pano FOTO.png SALIDA.js [ancho_px] [calidad_jpg]   -> window.PANO_MESA
+Luz del piso de una sala (sale de sala_luz.py):
+        python empaca.py --luz DIR/<id>_luz.png SALIDA.js [calidad_jpg]   -> window.LUZ_SALA[<id>]
 
 Calibración de color: el juego revela cada cuadro (exposición, curva ACES, saturación, gamma 2.2; ver `fin` en js/main.js).
 Una imagen de Cycles ya viene revelada, así que aquí se le aplica el revelado AL REVÉS: al pasar por el juego
@@ -47,6 +49,13 @@ if __name__ == '__main__':
         b = jpg(al_reves(np.asarray(im).astype(np.float64) / 255.), (w, w // 2), cal)
         with open(out, 'w') as f: f.write("/* Generado por blender/mesa_hd/empaca.py: foto de 360° de la sala desde el asiento, render de Cycles. */\nwindow.PANO_MESA='data:image/jpeg;base64," + base64.b64encode(b).decode() + "';window.PANO_K=" + str(CAL_K) + ";\n")
         print('pano', w, 'jpg', len(b), 'js', os.path.getsize(out)); sys.exit()
+    if sys.argv[1] == '--luz':
+        from PIL import ImageFilter
+        src, out = sys.argv[2], sys.argv[3]; cal = int(sys.argv[4]) if len(sys.argv) > 4 else 90; ident = os.path.basename(src).replace('_luz.png', ''); meta = json.load(open(src.replace('.png', '.json')))
+        im = Image.open(src).convert('RGB').filter(ImageFilter.MedianFilter(3)).filter(ImageFilter.GaussianBlur(.7))      # quita el grano que deja el trazado de rayos; la luz del piso es suave
+        q = io.BytesIO(); im.save(q, 'JPEG', quality=cal, optimize=True, subsampling=0); b = q.getvalue(); os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
+        with open(out, 'w') as f: f.write("/* Generado por blender/mesa_hd/empaca.py: luz del piso de la sala, horneada en Cycles (sala_luz.py). Guarda raíz(luz / max). */\n(window.LUZ_SALA=window.LUZ_SALA||{})['" + ident + "']={max:" + str(meta['max']) + ",tex:'data:image/jpeg;base64," + base64.b64encode(b).decode() + "'};\n")
+        print('luz', ident, im.size, 'jpg', len(b)); sys.exit()
     src, out = sys.argv[1], sys.argv[2]
     lado = int(sys.argv[3]) if len(sys.argv) > 3 else 4096; cal = int(sys.argv[4]) if len(sys.argv) > 4 else 90; nom = sys.argv[5] if len(sys.argv) > 5 else 'mesa'
     meta = json.load(open(os.path.join(src, nom + '_hd.json'))); malla = open(os.path.join(src, nom + '_hd.bin'), 'rb').read()

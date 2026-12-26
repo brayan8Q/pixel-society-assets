@@ -32,7 +32,7 @@ LV.tex = (w, h, draw, rep = true) => {
 /* Texturas físicas hechas en blender/texturas.py */
 const loadT = (k, n) => { const t = new THREE.Texture(), im = new Image(); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = LV.mobile ? 4 : 16; im.onload = () => { t.image = im; t.needsUpdate = true; LV.texReady = (LV.texReady || 0) + 1; }; im.src = window.TEXTURAS[k]; return t; };
 const T = LV.T = {}; for (const k in window.TEXTURAS) T[k] = loadT(k);
-const D = LV.u; D.dt = { value: T.estuco || T.concreto }; D.dn = { value: T.estuco_n || T.concreto_n };
+const D = LV.u; D.lm = { value: null }; D.lmK = { value: new THREE.Vector4(3.52, 0, 60, 78) };      /* luz horneada del piso de la sala: textura, (máx x .88, encendida, ancho, fondo) */ D.dt = { value: T.estuco || T.concreto }; D.dn = { value: T.estuco_n || T.concreto_n };
 /* cielos reales (HDRI de Poly Haven comprimido); el shader deshace la compresión */
 LV.sky = {}; for (const k in window.CIELOS || {}) { const c = window.CIELOS[k], t = new THREE.Texture(), im = new Image(); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.minFilter = t.magFilter = THREE.LinearFilter; t.generateMipmaps = false; im.onload = () => { t.image = im; t.needsUpdate = true; c.ready = true; }; im.src = c.img; LV.sky[k] = { t, c }; }
 LV.skyGL = 'uniform sampler2D uSky;uniform vec3 uSkyP;vec3 cieloFoto(vec3 n){float u=fract(atan(n.x,n.z)*.15915494+uSkyP.y),v=clamp(.5+asin(clamp(n.y,-1.,1.))*.31830989,.003,.997);vec3 s=texture2D(uSky,vec2(u,v)).rgb;return min(s/(1.004-s),vec3(24.))*uSkyP.x;}\n'; D.at = { value: T.asfalto }; D.an = { value: T.asfalto_n };
@@ -76,16 +76,16 @@ M.metal = litPatch(Std({ vertexColors: true, side: THREE.DoubleSide, roughness: 
 /* Piso con reflejo plano: asfalto mojado, banqueta, mármol, alfombra */
 const floorMat = (kind, o = {}) => {
   const m = Std({ vertexColors: true, roughness: o.rough ?? .8, metalness: 0, map: o.map || null }), a = kind === 'asfalto';
-  m.customProgramCacheKey = () => 'piso' + kind + JSON.stringify([o.scale, o.bump, o.blur, o.wob, o.wet, o.refl, o.base, o.flat, o.wetRough]); m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, { uLit: D.lit, uDt: { value: T[kind] || T.concreto }, uDn: { value: T[(o.nor || kind) + '_n'] || T.concreto_n }, uRT: D.rTex, uRM: D.rMat, uRO: D.rOn, uWet: o.wetU || D.wet });
+  m.customProgramCacheKey = () => 'piso' + kind + JSON.stringify([o.scale, o.bump, o.blur, o.wob, o.wet, o.refl, o.base, o.flat, o.wetRough, o.lm]); m.onBeforeCompile = s => {
+    Object.assign(s.uniforms, { uLit: D.lit, uDt: { value: T[kind] || T.concreto }, uDn: { value: T[(o.nor || kind) + '_n'] || T.concreto_n }, uRT: D.rTex, uRM: D.rMat, uRO: D.rOn, uWet: o.wetU || D.wet, uLm: D.lm, uLmK: D.lmK });
     s.vertexShader = 'attribute float aLit;varying float vLit;varying vec3 vWp;varying vec4 vR;uniform mat4 uRM;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvLit=aLit;vWp=(modelMatrix*vec4(transformed,1.)).xyz;vR=uRM*vec4(vWp,1.);');
-    s.fragmentShader = `uniform float uLit,uRO,uWet;uniform sampler2D uDt,uDn,uRT;varying float vLit;varying vec3 vWp;varying vec4 vR;\n` + s.fragmentShader
+    s.fragmentShader = `uniform float uLit,uRO,uWet;uniform sampler2D uDt,uDn,uRT,uLm;uniform vec4 uLmK;varying float vLit;varying vec3 vWp;varying vec4 vR;\n` + s.fragmentShader
       .replace('#include <color_fragment>', `#include <color_fragment>
 vec3 dT=texture2D(uDt,vWp.xz*${(o.scale || .22).toFixed(3)}).rgb;float dS=texture2D(uDt,vWp.xz*.0213+.17).b,dV=texture2D(uDt,vWp.zx*.0067).b;float wet=uWet*${a ? 'smoothstep(.36,.66,dS*.6+dV*.5)' : (o.wet ?? .5).toFixed(2)};
 diffuseColor.rgb*=${o.flat ? '1.' : '(1.+(dT.r-.5)*1.15)*(.82+.36*dS)'}*(1.-.42*wet*${a ? '1.' : '.3'});`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,${a ? '.08' : roughNum(o.wetRough ?? .3)},wet);`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\nvec3 qN=texture2D(uDn,vWp.xz*${(o.scale || .22).toFixed(3)}).rgb*2.-1.;normal=normalize(normal+(viewMatrix*vec4(vec3(qN.x,0.,-qN.y)*${(o.bump ?? .5).toFixed(2)}*(1.-.75*wet),0.)).xyz);`)
-      .replace('#include <opaque_fragment>', `if(uRO>.5){vec2 ru=vR.xy/vR.w+qN.xy*${(o.wob ?? .02).toFixed(3)}*(1.-.6*wet);vec3 V=normalize(cameraPosition-vWp);float F=.04+.96*pow(1.-max(V.y,0.),4.);float bl=${(o.blur ?? .05).toFixed(3)}*(1.25-wet);vec3 r=vec3(0.);float ws=0.;for(int i=0;i<9;i++){float f=(float(i)-3.)/5.;float w=1.-abs(f)*.6;r+=min(texture2D(uRT,ru+vec2(fract(f*7.3)*.12-.06,f)*bl).rgb,vec3(7.))*w;ws+=w;}outgoingLight+=r/ws*(F*${(o.refl ?? 1).toFixed(2)}+${(o.base ?? .03).toFixed(3)})*(.12+.88*wet);}
+      .replace('#include <opaque_fragment>', `${o.lm ? '{float lo=uLmK.y*step(abs(vWp.x),uLmK.z*.5)*step(abs(vWp.z),uLmK.w*.5)*step(abs(vWp.y),.3);vec3 lm=texture2D(uLm,vec2(vWp.x/uLmK.z+.5,.5-vWp.z/uLmK.w)).rgb;outgoingLight=mix(outgoingLight,diffuseColor.rgb*lm*lm*uLmK.x+totalSpecular*.5,lo);}' : ''}if(uRO>.5){vec2 ru=vR.xy/vR.w+qN.xy*${(o.wob ?? .02).toFixed(3)}*(1.-.6*wet);vec3 V=normalize(cameraPosition-vWp);float F=.04+.96*pow(1.-max(V.y,0.),4.);float bl=${(o.blur ?? .05).toFixed(3)}*(1.25-wet);vec3 r=vec3(0.);float ws=0.;for(int i=0;i<9;i++){float f=(float(i)-3.)/5.;float w=1.-abs(f)*.6;r+=min(texture2D(uRT,ru+vec2(fract(f*7.3)*.12-.06,f)*bl).rgb,vec3(7.))*w;ws+=w;}outgoingLight+=r/ws*(F*${(o.refl ?? 1).toFixed(2)}+${(o.base ?? .03).toFixed(3)})*(.12+.88*wet);}
 #include <opaque_fragment>`)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*vLit*uLit;');
   };
