@@ -24,16 +24,18 @@ mat.onBeforeCompile = s => {
   s.fragmentShader = 'varying vec3 vPC;varying float vSk;\n' + s.fragmentShader.replace('#include <color_fragment>', 'diffuseColor.rgb*=vPC;').replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=vSk>.75?.48:vSk>.25?.38:.82;').replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=diffuseColor.rgb*emissive;');
 };
 mat.emissive.setRGB(0, 0, 0);
+const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide });
+depth.onBeforeCompile = s => { s.vertexShader = HEAD + s.vertexShader.replace('#include <begin_vertex>', `vec3 q=position;float k=1.;if(aB.z>-.5){int i=int(aB.z+.5);k=i==0?iAcc.x:i==1?iAcc.y:i==2?iAcc.z:iAcc.w;vec3 o=i==0?vec3(0.,.97,0.):i==1?vec3(0.,1.73,0.):i==2?vec3(0.,1.4,-.12):vec3(0.,1.62,0.);q=o+(q-o)*k;}vec3 transformed=pose(q,1.);`); };
 LV.peopleMat = self => { const m = mat.clone(); m.onBeforeCompile = mat.onBeforeCompile; m.emissive.setScalar(0); m.userData.self = self; m.defines = { SELF: self.toFixed(2) };
   const f = m.onBeforeCompile; m.onBeforeCompile = s => { f(s); s.fragmentShader = s.fragmentShader.replace('totalEmissiveRadiance+=diffuseColor.rgb*emissive;', 'totalEmissiveRadiance+=diffuseColor.rgb*SELF;'); }; return m; };
 
-const skins = [0xf1c9a5, 0xe0a878, 0xc68642, 0x8d5524, 0x5c3a21, 0xffdbc4], hairs = [0x1c1310, 0x3b2314, 0x6b4423, 0xc9a25c, 0x8a8a8a, 0x7a2f1d];
+const skins = [0xf1c9a5, 0xe0a878, 0xc68642, 0x8d5524, 0x5c3a21, 0xffdbc4], hairs = [0x0e0a08, 0x241408, 0x4a2a12, 0xd8b860, 0xb4b4b8, 0x6a2210];
 const shirts = [0xe8462f, 0xf2f2f2, 0x2f6fd0, 0x111318, 0xf5b82e, 0x2f9e63, 0xd94f9b, 0x7a4fd0, 0x9fd6e8, 0xd9c7a0, 0x8b1e2d, 0x5a6b7a], pants = [0x2b3a55, 0x1a1a1f, 0xb9a57c, 0x4a5a78, 0x6b6250, 0xe8e2d2];
 LV.person = (o = {}) => {
-  const fem = LV.rnd() < .5;
+  const fem = LV.rnd() < .5, sk = Math.floor(LV.rnd() * skins.length), hr = LV.pick(sk > 2 && sk < 5 ? [0, 0, 1, 4] : sk === 2 ? [0, 1, 1, 2, 4] : [0, 1, 2, 2, 3, 3, 4, 5]);
   return { x: 0, y: 0, z: 0, ry: 0, rx: 0, rz: 0, s: LV.rnd(.93, 1.06), aL: 0, aR: 0, sL: .08, sR: .08, lL: 0, lR: 0, oL: 0, oR: 0, eL: .15, eR: .15, kL: 0, kR: 0,
     skirt: fem && LV.rnd() < .35 ? .75 : 0, hat: LV.rnd() < .08 ? 1 : 0, feather: 0, long: fem ? 1 : 0, ph: LV.rnd(6.28),
-    c1: LV.pick(shirts), c2: LV.pick(pants), c3: LV.pick(skins), c4: LV.pick(hairs), ...o };
+    c1: LV.pick(shirts), c2: LV.pick(pants), c3: skins[sk], c4: hairs[hr], ...o };
 };
 const mx = new THREE.Matrix4(), e = new THREE.Euler(), qq = new THREE.Quaternion(), sc = new THREE.Vector3(), po = new THREE.Vector3();
 const ATTR = [['iArm', 4], ['iLeg', 4], ['iBend', 4], ['iAcc', 4], ['iC1', 3], ['iC2', 3], ['iC3', 3], ['iC4', 3]];
@@ -42,9 +44,9 @@ LV.Crowd = class {
   constructor(max, self = .12, shadow = true, near = LV.mobile ? 5 : 16) {
     this.max = max; this.list = []; this.near = Math.min(max, near); this.group = new THREE.Group(); const m = LV.peopleMat(self);
     this.sets = [['persona', this.near], ['persona_lejos', max]].map(([name, n]) => { const b = B[name] = B[name] || body(name), g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(b.P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(b.N, 3)); g.setAttribute('aB', new THREE.BufferAttribute(b.A, 4)); g.setIndex(b.I);
-      const at = {}; for (const [k, q] of ATTR) { const a = new THREE.InstancedBufferAttribute(new Float32Array(n * q), q); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, a); at[k] = a; } const mesh = new THREE.InstancedMesh(g, m, n); mesh.frustumCulled = false; mesh.count = 0; this.group.add(mesh); return { mesh, at, n: 0 }; });
+      const at = {}; for (const [k, q] of ATTR) { const a = new THREE.InstancedBufferAttribute(new Float32Array(n * q), q); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, a); at[k] = a; } const mesh = new THREE.InstancedMesh(g, m, n); mesh.frustumCulled = false; mesh.count = 0; mesh.castShadow = true; mesh.customDepthMaterial = depth; this.group.add(mesh); return { mesh, at, n: 0 }; });
     this.mesh = this.sets[0].mesh;
-    if (shadow) { const c = new THREE.PlaneGeometry(1.15, 1.15); c.rotateX(-Math.PI / 2); this.blob = new THREE.InstancedMesh(c, LV.blobMat = LV.blobMat || new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: .62, depthWrite: false, alphaMap: LV.mats.pool.map, polygonOffset: true, polygonOffsetFactor: -1 }), max); this.blob.frustumCulled = false; this.blob.count = 0; this.blob.renderOrder = 2; this.group.add(this.blob); }
+    if (shadow) { const c = new THREE.PlaneGeometry(1.15, 1.15); c.rotateX(-Math.PI / 2); this.blob = new THREE.InstancedMesh(c, LV.blobMat = LV.blobMat || new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: .5, depthWrite: false, alphaMap: LV.mats.pool.map, polygonOffset: true, polygonOffsetFactor: -1 }), max); this.blob.frustumCulled = false; this.blob.count = 0; this.blob.renderOrder = 2; this.group.add(this.blob); }
   }
   add(o) { const p = LV.person(o); p.dirty = true; if (this.list.length < this.max) this.list.push(p); return p; }
   update() {

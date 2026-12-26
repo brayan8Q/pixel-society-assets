@@ -60,6 +60,19 @@ def cyl(x, y, z, r0, r1, h, c, seg=18, bev=0, rot=None, **k):
     return lathe(p, x, y, z, c, seg, rot, **k)
 def sph(x, y, z, r, c, s=(1, 1, 1), seg=16, rot=None, **k):
     n = max(6, seg * 2 // 3); return lathe([(math.sin(i / n * PI) * r, -math.cos(i / n * PI) * r) for i in range(n + 1)], x, y, z, c, seg, rot, s, **k)
+def casco(x, y, z, r, c, s=(1, 1, 1), frente=.9, lado=1.5, nuca=2.0, seg=22, an=8, grosor=.014, **k):
+    """casquete de pelo abierto por abajo: la línea del pelo sube en la frente (z+) y baja en la nuca"""
+    sm = lambda a, b, t: (lambda q: q * q * (3 - 2 * q))(max(0., min(1., (t - a) / (b - a))))
+    v, f = [(0, r, 0)], []
+    for i in range(1, an + 1):
+        for j in range(seg):
+            a = 2 * PI * j / seg; cz = math.cos(a); lim = lado + (frente - lado) * sm(.1, .85, cz); lim += (nuca - lim) * sm(.15, .9, -cz); p = lim * i / an
+            v.append((r * math.sin(p) * math.sin(a), r * math.cos(p), r * math.sin(p) * math.cos(a)))
+    f += [(0, 1 + j, 1 + (j + 1) % seg) for j in range(seg)]
+    for i in range(an - 1):
+        for j in range(seg): a, b = 1 + i * seg + j, 1 + i * seg + (j + 1) % seg; f.append((a, a + seg, b + seg, b))
+    o = mesh_obj([(px * s[0], py * s[1], pz * s[2]) for px, py, pz in v], f); fix(o); apply(o, 'SOLIDIFY', thickness=grosor, offset=1); fix(o)
+    return Part(place(o, x, y, z, None), c, **k)
 def limb(pts, c, seg=10, caps=True, sub=0, flat=(1, 1), **k):
     """tubo de radio variable: pts = [(x,y,z,r)]"""
     P = [Vector(p[:3]) for p in pts]; v, f = [], []; up = None
@@ -160,8 +173,7 @@ def persona():
     head = fuse([sph(0, 1.655, -.008, .108, W, (.92, 1.08, 1.05)), sph(0, 1.592, .022, .078, W, (.92, 1, .98)), sph(0, 1.555, .05, .036, W, (1.15, .8, .9)), sph(0, 1.622, .118, .021, W, (.8, 1.25, 1)), sph(0, 1.655, .1, .018, W, (.6, 2, .9)), *[sph(s * .102, 1.632, -.004, .026, W, (.45, 1.25, .8)) for s in (-1, 1)], *[sph(s * .05, 1.61, .075, .032, W) for s in (-1, 1)], cyl(0, 1.44, -.012, .058, .053, .13, W)], .0125, smooth=3, ratio=.26); add(head, 0, 2)
     for s in (-1, 1): add(sph(s * .038, 1.648, .1, .0165, K, (1.15, .85, .55), 8), 0, 4); add(sph(s * .04, 1.677, .101, .02, K, (1.3, .28, .5), 8), 0, 3)
     add(sph(0, 1.578, .098, .024, W, (1.15, .32, .5), 8), 0, 8)
-    hair = fuse([sph(0, 1.685, -.018, .118, W, (.97, .98, 1.08)), sph(0, 1.64, -.055, .104, W, (.98, 1.05, .8)), sph(.03, 1.755, .055, .05, W, (1.4, .7, 1.1)), sph(-.045, 1.75, .06, .042, W, (1.2, .8, 1))], .015, smooth=2, ratio=.24)
-    cut(hair, [box(0, 1.5, .085, .4, .2, .2, W, 0), box(0, 1.45, .02, .4, .17, .3, W, 0)]); add(hair, 0, 3)
+    hair = casco(0, 1.664, -.014, .117, W, (.95, 1.09, 1.09)); add(hair, 0, 3)
     lh = fuse([sph(0, 1.62, -.06, .125, W, (1.02, 1.1, .75)), sph(0, 1.48, -.09, .115, W, (1.12, 1.3, .55)), *[limb([(s * .095, 1.72, .01, .035), (s * .118, 1.6, .02, .036), (s * .122, 1.45, .0, .035), (s * .1, 1.36, -.03, .02)], W, 8) for s in (-1, 1)]], .018, smooth=3, ratio=.25); add(lh, 0, 3, 3)
     tor = fuse([lathe([(0, .86), (.13, .87), (.155, .94), (.135, 1.08), (.16, 1.24), (.17, 1.35), (.12, 1.45), (.06, 1.49), (0, 1.49)], 0, 0, 0, W, 18, sc=(1.06, 1, .7)), sph(.145, 1.395, -.005, .068, W, (1.1, .9, 1)), sph(-.145, 1.395, -.005, .068, W, (1.1, .9, 1)), *[sph(s * .062, 1.31, .062, .062, W, (1.1, .95, .75)) for s in (-1, 1)]], .02, smooth=3, ratio=.3); add(tor, 0, 0)
     add(lathe([(.062, 1.465), (.078, 1.47), (.07, 1.505), (.06, 1.5)], 0, 0, -.008, W, 14), 0, 0); add(box(0, .9, 0, .29, .035, .2, K, .012), 0, 4)
