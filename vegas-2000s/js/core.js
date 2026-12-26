@@ -108,10 +108,10 @@ const facades = {};
 LV.facade = (key, o = {}) => {
   if (facades[key]) return facades[key];
   const { wall = '#ffffff', glass = '#2b3440', type = 'win', on = .3, warm = ['#ffd79a', '#ffc070', '#ffe9c8', '#bcd8ff'], line } = o;
-  const S = LV.mobile ? 256 : 512, n = 8, c = S / n, q0 = c / 32;
+  const S = LV.mobile ? 256 : 1024, n = 8, c = S / n, q0 = c / 32;
   LV.seed(key.length * 971 + key.charCodeAt(0) * 31 + 5);
   const cells = []; for (let i = 0; i < n * n; i++) cells.push([LV.rnd() < on, LV.pick(warm), LV.rnd(.3, 1), LV.rnd(), LV.rnd()]);
-  const rect = o.r ? (x, y) => [(x + o.r[0]) * c, (y + o.r[1]) * c, o.r[2] * c, o.r[3] * c] : (x, y) => type === 'pod' ? (y % 2 ? [x * c + c * .3, y * c + c * .02, c * .4, c * .86] : [x * c + c * .32, y * c + c * .42, c * .36, c * .4]) : type === 'band' ? [x * c, y * c + c * .3, c, c * .62] : type === 'glass' ? [x * c + q0, y * c + q0, c - 2 * q0, c - 2 * q0] : [x * c + c * .22, y * c + c * .2, c * .56, c * .6];
+  const rect = o.r ? (x, y) => [(x + o.r[0]) * c, (y + o.r[1]) * c, o.r[2] * c, o.r[3] * c] : (x, y) => type === 'pod' ? (y % 2 ? [x * c + c * .3, y * c + c * .02, c * .4, c * .86] : [x * c + c * .32, y * c + c * .42, c * .36, c * .4]) : type === 'band' ? [x * c, y * c + c * .3, c, c * .62] : type === 'glass' ? [x * c + q0, y * c + q0, c - 2 * q0, c - 2 * q0] : [x * c + c * .16, y * c + c * .2, c * .68, c * .58];
   const each = f => { for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) f(rect(x, y), cells[y * n + x], x, y); };
   const map = LV.tex(S, S, g => {
     g.fillStyle = wall; g.fillRect(0, 0, S, S);
@@ -125,7 +125,7 @@ LV.facade = (key, o = {}) => {
     });
     if (o.post) o.post(g, S, c);
   });
-  const em = LV.tex(S, S, g => {
+  const em = type !== 'pod' ? null : LV.tex(S, S, g => {
     g.fillStyle = '#000'; g.fillRect(0, 0, S, S);
     each((r, q) => {
       if (!q[0]) { if (q[4] > .86) { g.globalAlpha = .12; g.fillStyle = '#7090ff'; g.fillRect(r[0] + q0, r[1] + q0, r[2] - 2 * q0, r[3] - 2 * q0); g.globalAlpha = 1; } return; }
@@ -134,9 +134,60 @@ LV.facade = (key, o = {}) => {
     });
   });
   const rm = LV.tex(256, 256, g => { const k = 256 / S; g.fillStyle = 'rgb(255,205,0)'; g.fillRect(0, 0, 256, 256); each(r => { g.fillStyle = type === 'win' ? 'rgb(0,28,90)' : 'rgb(0,34,170)'; g.fillRect(r[0] * k, r[1] * k, r[2] * k, r[3] * k); }); }); rm.colorSpace = THREE.NoColorSpace;
-  const m = litPatch(Std({ vertexColors: true, map, emissiveMap: em, emissive: 0xffffff, emissiveIntensity: o.power || 1.15, roughness: 1, metalness: 1, roughnessMap: rm, metalnessMap: rm, envMapIntensity: 1.6, ...(LV.mobile ? {} : { bumpMap: rm, bumpScale: o.rel ?? .35 }) }), { det: .5 });
+  const pod = type === 'pod';
+  const m = litPatch(Std({ vertexColors: true, map, ...(pod ? { emissiveMap: em, emissive: 0xffffff } : { emissive: 0x000000 }), emissiveIntensity: o.power || 1.15, roughness: 1, metalness: 1, roughnessMap: rm, metalnessMap: rm, envMapIntensity: 1.6, ...(LV.mobile ? {} : { bumpMap: rm, bumpScale: o.rel ?? .35 }) }), { det: .5 });
   m.userData.tile = o.tile || 26;
+  if (!pod) LV.ventanas(m, key, { ...o, type, wall, glass, on });
   return facades[key] = m;
+};
+
+/* Ventanas de hotel: cada una con su cuarto al fondo, cortinas a distinta abertura, marco de aluminio,
+   vidrio que refleja el cielo y, de noche, su lámpara o su tele. Todo sale de la celda (piso, cuarto) en que cae el punto. */
+LV.ventanas = (m, key, o) => {
+  const cell = (o.tile || 26) / 8, R = o.r || (o.type === 'band' ? [0, .3, 1, .62] : o.type === 'glass' ? [1 / 32, 1 / 32, 30 / 32, 30 / 32] : [.16, .2, .68, .58]);
+  const coat = o.type === 'glass' || o.type === 'band', g2 = lin(new THREE.Color(o.glass2 || o.glass).getHex()), mx = Math.max(g2[0], g2[1], g2[2], .02), tn = g2.map(v => v / mx);
+  const wl = lin(new THREE.Color(o.wall).getHex()), lum = wl[0] * .3 + wl[1] * .6 + wl[2] * .1, fr = lin(new THREE.Color(o.frame || (coat ? '#2a2622' : lum > .3 ? '#8e949a' : '#3a342e')).getHex());
+  const U = {
+    uWr: { value: new THREE.Vector4(R[0], R[1], R[2], R[3]) }, uWc: { value: cell }, uWs: { value: (key.length * 7.13 + key.charCodeAt(0) * 1.7 + key.charCodeAt(key.length - 1) * .37) % 50 },
+    uWp: { value: new THREE.Vector3(o.panes || Math.max(1, Math.min(4, Math.round(R[2] * cell / 1.15))), 4.6, coat ? 1 : 0) },
+    uWm: { value: new THREE.Vector4(R[0] * cell, (1 - R[1] - R[3]) * cell, (1 - R[0] - R[2]) * cell, R[1] * cell) },
+    uWt: { value: new THREE.Vector3(...(coat ? tn : tn.map(v => .55 + .45 * v))) }, uWf: { value: new THREE.Vector3(...fr) },
+    uWf0: { value: new THREE.Vector3(...(coat ? tn.map((v, i) => Math.max(g2[i] * 1.5, v * .16)) : [.15, .165, .18])) },
+    uWv: { value: new THREE.Vector2(coat ? .04 : .075, coat ? .11 : .27) }, uWo: { value: new THREE.Vector2(o.on, (o.power || 1.15) * 1.25) }, uWtm: LV.u.time
+  };
+  const base = m.onBeforeCompile, k0 = m.customProgramCacheKey;
+  m.customProgramCacheKey = () => k0() + 'ven';
+  m.onBeforeCompile = s => {
+    base(s); Object.assign(s.uniforms, U);
+    s.fragmentShader = 'uniform vec4 uWr,uWm;uniform vec3 uWp,uWt,uWf,uWf0;uniform vec2 uWv,uWo;uniform float uWc,uWs,uWtm;\n' + s.fragmentShader
+      .replace('#include <roughnessmap_fragment>', `float wG=0.,wIn=0.,wFr=0.;vec3 wEm=vec3(0.),wT=vec3(1.,0.,0.),wB=vec3(0.,1.,0.);vec2 wH=vec2(.5);
+{vec2 cu=vMapUv*8.,ci=floor(cu),cf=fract(cu);vec2 wl=vec2((cf.x-uWr.x)/uWr.z,1.-((1.-cf.y)-uWr.y)/uWr.w);vec2 fw=fwidth(cu)/uWr.zw+1e-4;
+wIn=smoothstep(-fw.x,fw.x,wl.x)*smoothstep(-fw.x,fw.x,1.-wl.x)*smoothstep(-fw.y,fw.y,wl.y)*smoothstep(-fw.y,fw.y,1.-wl.y);
+if(wIn>.001){float lod=smoothstep(.12,.7,max(fw.x,fw.y));
+vec3 h=fract(sin(vec3(dot(ci,vec2(127.1,311.7)),dot(ci,vec2(269.5,183.3)),dot(ci,vec2(419.2,371.9)))+uWs)*43758.5453);wH=h.xy;
+vec2 sz=uWr.zw*uWc,ed=min(wl,1.-wl)*sz;float px=max(fw.x*sz.x,fw.y*sz.y);
+wFr=1.-smoothstep(.055-px,.055+px,min(ed.x,ed.y));wFr=max(wFr,1.-smoothstep(.028-px,.028+px,abs(fract(wl.x*uWp.x+.5)-.5)/uWp.x*sz.x));wFr*=1.-lod;
+vec3 dp1=dFdx(vWp),dp2=dFdy(vWp);vec2 du1=dFdx(vMapUv),du2=dFdy(vMapUv);float sg=du1.x*du2.y-du2.x*du1.y<0.?-1.:1.;
+wT=normalize(dp1*du2.y-dp2*du1.y+1e-9)*sg;wB=normalize(dp2*du1.x-dp1*du2.x+1e-9)*sg;
+vec3 Vw=normalize(cameraPosition-vWp),Nw=normalize(cross(wT,wB));if(dot(Nw,Vw)<0.)Nw=-Nw;
+vec3 rd=vec3(dot(-Vw,wT)+1e-4,dot(-Vw,wB)+1e-4,max(dot(Vw,Nw),.1)),ro=vec3(wl*sz,0.),lo=vec3(-uWm.x,-uWm.y,0.),hi=vec3(sz.x+uWm.z,sz.y+uWm.w,uWp.y);
+vec3 t3=(mix(lo,hi,step(0.,rd))-ro)/rd;float tt=min(t3.x,min(t3.y,t3.z));vec3 hp=ro+rd*tt;float isB=step(t3.z,tt+1e-4),isX=step(t3.x,tt+1e-4)*(1.-isB),isY=(1.-isB)*(1.-isX);
+vec3 rc=mix(vec3(.74,.66,.54),vec3(.62,.63,.66),h.z);float sh=(isB*.8+isX*.6+isY*(rd.y>0.?.95:.28))*(1.-.4*hp.z/uWp.y);
+vec2 bw=(hp.xy-lo.xy)/(hi.xy-lo.xy),lq=(bw-vec2(.2+.6*h.x,.4))*vec2(2.4,3.2);float lamp=exp(-dot(lq,lq)*5.)*(isB+.5*isX+.4*isY);
+sh*=1.-.5*isB*step(abs(bw.x-(.8-.6*h.x)),.16)*step(abs(bw.y-.3),.16);
+float cl=h.x*.5,cr=h.y*.5;if(h.z>.6){cl=.52;cr=.52;}float cur=1.-smoothstep(cl-fw.x,cl+fw.x,wl.x)*smoothstep(cr-fw.x,cr+fw.x,1.-wl.x);
+float fold=mix(.84+.16*sin(wl.x*sz.x*36.+h.z*20.),.92,lod);vec3 cc=mix(vec3(.93,.91,.86),vec3(.82,.76,.64),step(.78,fract(h.x*5.3+h.y)))*fold;
+float lin_=.6+.4*smoothstep(0.,.3,(1.-wl.y)*sz.y);
+vec3 inC=mix(rc*sh*uWv.x,cc*uWv.y,cur);inC=mix(inC,mix(rc*.6*uWv.x,vec3(.88,.85,.78)*uWv.y,.72),lod)*lin_*uWt;
+diffuseColor.rgb=mix(diffuseColor.rgb,mix(inC,uWf,wFr),wIn);wG=wIn*(1.-wFr);
+float on=step(1.-uWo.x,fract(h.x*7.31+h.y*3.17+h.z));vec3 wc=mix(vec3(1.,.7,.4),vec3(1.,.86,.68),h.y);float tv=step(.9,fract(h.z*9.7+h.x));
+wc=mix(wc,vec3(.5,.68,1.)*(.65+.35*sin(uWtm*(3.+h.x*9.)+h.y*40.)*sin(uWtm*1.7+h.x*20.)),tv);
+vec3 e=mix(rc*sh*(.3+2.4*lamp)*wc,cc*wc*(.5+.5*lamp)*mix(1.,.55,uWp.z),cur);e=mix(e,wc*.5,lod);wEm=e*on*uWo.y*wG;}}
+#include <roughnessmap_fragment>`)
+      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,mix(.05,.4,wFr),wIn);metalnessFactor*=1.-wIn;')
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=wEm;normal=normalize(mix(normal,nonPerturbedNormal+(viewMatrix*vec4(wT*(wH.x-.5)+wB*(wH.y-.5),0.)).xyz*.03,wG));')
+      .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.specularColor=mix(material.specularColor,uWf0,wG);');
+  };
 };
 
 /* Focos, bulbos y halos: un solo sistema de puntos por edificio */

@@ -1,6 +1,6 @@
 # Esfinge del Luxor, medida sobre fotografías de 2003-2004 (frente, tres cuartos, perfil y costado).
 # Unidad: 5 = de la banda de la frente a la barbilla. Origen al centro de la cara; +z hacia la calle.
-PIEL, AZUL, OCRE = 0xe2cfb0, 0x4a86b8, 0xa66f2e
+PIEL, AZUL, OCRE = 0xe6d5b6, 0x4a86c0, 0xd9a43c
 def pon(L, t, rx=0, s=(1, 1, 1)):
     A = Matrix.Translation(t) @ Euler((rx, 0, 0)).to_matrix().to_4x4() @ Matrix.Diagonal((*s, 1)); I = A.inverted()
     for p in L:
