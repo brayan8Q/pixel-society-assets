@@ -127,7 +127,7 @@ const sienta = (room, tb) => { if (ACT || LV.ride) return; const P = LV.player, 
   const juega = () => ronda().catch(e => { if (e !== FIN) console.error(e); });
   /* el dealer de esta mesa deja su vaivén genérico: estira el brazo hacia donde cae cada carta */
   let giroD = 0;
-  if (crup) crup.pose = p => { const k = clamp(1 - (performance.now() - M.brazo.t) / (420 * vel()), 0, 1), e = Math.sin(k * PI); giroD = lerp(giroD, k > 0 ? M.brazo.a * .55 : 0, .15); p.ry = tb.r + giroD; p.aL = .5; p.eL = 1; p.aR = lerp(.55, 1.22, e); p.eR = lerp(.95, .12, e); };
+  if (crup) crup.pose = p => { const k = clamp(1 - (performance.now() - M.brazo.t) / (420 * vel()), 0, 1), e = Math.sin(k * PI); giroD = lerp(giroD, k > 0 ? M.brazo.a * .55 : 0, .15); p.ry = tb.r + giroD; p.aL = .5; p.eL = 1; p.aR = lerp(.55, 1.22, e); p.eR = lerp(.95, .12, e); p.da = e; p.giro = giroD * .5; };
   /* cada cuadro: mueve cartas y fichas, y pega los letreros a su lugar en la mesa */
   const v = new THREE.Vector3(), inv = new THREE.Matrix4(), pos = (n, x, y, z, ax, ay) => { v.set(x, y, z).applyMatrix4(G.matrixWorld).applyMatrix4(inv).applyMatrix4(LV.cam.projectionMatrix); const ok = v.z < 1 && Math.abs(v.x) < 1.3; n.style.visibility = ok ? '' : 'hidden'; if (!ok) return; const w = innerWidth, h = innerHeight; let px = (v.x * .5 + .5) * w, py = (-v.y * .5 + .5) * h; if (n === voz) { const bw = n.offsetWidth, bh = n.offsetHeight; px = clamp(px, 10, Math.max(10, w - bw - 10)); py = clamp(py, bh * .7 + 66, Math.max(bh * .7 + 66, h - 150 - bh * .3)); } n.style.transform = `translate(${Math.round(px)}px,${Math.round(py)}px) translate(${ax}%,${ay}%)`; };
   const pon = (n, t) => { if (n.dataset.t !== t) { n.dataset.t = t; n.textContent = t; } n.hidden = !t; };

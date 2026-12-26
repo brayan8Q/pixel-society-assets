@@ -1,6 +1,7 @@
-"""Empaca la mesa horneada para la página: malla (mesa_hd.bin) + textura en un solo js/mesa_hd.js.
+"""Empaca una pieza horneada para la página: malla (<nombre>_hd.bin) + textura en un solo archivo .js.
 
-Uso: python empaca.py DIR_HORNEADO SALIDA.js [lado_px] [calidad_jpg]
+Uso: python empaca.py DIR_HORNEADO SALIDA.js [lado_px] [calidad_jpg] [nombre]
+nombre: mesa (por omisión) o silla; la variable de la página es MESA_HD, SILLA_HD...
 """
 import base64, io, json, os, sys
 from PIL import Image
@@ -8,9 +9,10 @@ from PIL import Image
 src, out = sys.argv[1], sys.argv[2]
 lado = int(sys.argv[3]) if len(sys.argv) > 3 else 4096
 cal = int(sys.argv[4]) if len(sys.argv) > 4 else 86
-meta = json.load(open(os.path.join(src, 'mesa_hd.json')))
-malla = open(os.path.join(src, 'mesa_hd.bin'), 'rb').read()
-im = Image.open(os.path.join(src, 'mesa_horneada.png')).convert('RGB')
+nom = sys.argv[5] if len(sys.argv) > 5 else 'mesa'
+meta = json.load(open(os.path.join(src, nom + '_hd.json')))
+malla = open(os.path.join(src, nom + '_hd.bin'), 'rb').read()
+im = Image.open(os.path.join(src, nom + '_horneada.png')).convert('RGB')
 # En la sala del juego hay más luz que en la escena de Cycles: se aclara todo menos el paño,
 # que ya sale con su verde. El paño se halla inundando desde su centro la zona de verde dominante
 # y sumando lo que queda encerrado dentro (letras, círculos, sombras de la bandeja).
@@ -23,6 +25,7 @@ m = Image.fromarray((verde * 255).astype(np.uint8)).copy(); ImageDraw.floodfill(
 pano = np.asarray(m) == 128
 f = Image.fromarray((~pano * 255).astype(np.uint8)).copy(); ImageDraw.floodfill(f, (0, 0), 128)
 pano |= np.asarray(f) == 255                                    # huecos encerrados dentro del paño
+if nom != 'mesa': pano[:] = False                                # las demás piezas no llevan paño: se aclaran completas
 k = np.asarray(Image.fromarray((pano * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(9)).filter(ImageFilter.GaussianBlur(3))).astype(np.float32)[..., None] / 255.
 GAMA = float(os.environ.get('MESA_GAMA', '.66')); a = a * k + np.power(a, GAMA) * (1 - k)
 im = Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype(np.uint8)); print('paño: %.1f %% del atlas' % (pano.mean() * 100))
@@ -31,5 +34,5 @@ b = io.BytesIO(); im.save(b, 'JPEG', quality=cal, optimize=True, subsampling=0)
 meta['bin'] = base64.b64encode(malla).decode()
 meta['tex'] = 'data:image/jpeg;base64,' + base64.b64encode(b.getvalue()).decode()
 with open(out, 'w') as f:
-    f.write('/* Generado por blender/mesa_hd/empaca.py: mesa de blackjack horneada en Cycles. No editar a mano. */\nwindow.MESA_HD=' + json.dumps(meta, separators=(',', ':')) + ';\n')
+    f.write('/* Generado por blender/mesa_hd/empaca.py: pieza horneada en Cycles. No editar a mano. */\nwindow.' + nom.upper() + '_HD=' + json.dumps(meta, separators=(',', ':')) + ';\n')
 print('malla', len(malla), 'jpg', len(b.getvalue()), 'js', os.path.getsize(out))

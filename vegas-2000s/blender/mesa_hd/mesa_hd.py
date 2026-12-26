@@ -7,10 +7,12 @@ Juego (x, y, z) -> Blender (x, -z, y): el jugador queda del lado -Y y el dealer 
 Uso:
   blender -b -P mesa_hd.py -- --tex DIR --ph DIR --out foto_{cam}.png [--cam asiento,tres,cerca]
           [--res 1920x1200] [--spp 256] [--dev GPU|CPU] [--blend escena.blend]
-          [--bake DIR --bake_res 4096 --bake_spp 128]
+          [--bake DIR --bake_res 4096 --bake_spp 128 --bake_que mesa,silla,dealer]
+          [--dealer dealer.glb --pose base|da]
 --tex: carpeta de texturas_mesa.py.  --ph: texturas CC0 de Poly Haven (madera, cuero, terciopelo).
 """
 import bpy, bmesh, math, os, random, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from mathutils import Vector, Matrix, Euler
 
 A = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
@@ -318,7 +320,10 @@ def silla(x, y, rot, c):
 
 mesa()
 ASIENTOS = [(math.sin((i - 2) * .55) * 1.45, -(-.1 + math.cos((i - 2) * .55) * 1.5), (i - 2) * .55) for i in range(5)]
-for x, y, r in ASIENTOS: silla(x, y, r, SILLAS)
+SILLA_C = []
+for i, (x, y, r) in enumerate(ASIENTOS):
+    antes = set(SILLAS.objects); silla(x, y, r, SILLAS)
+    if i == 2: SILLA_C = [o for o in SILLAS.objects if o not in antes]      # el banco de en medio es el que se hornea para el juego
 
 # ------------------------------------------------------------------ la mano en juego (la misma de la captura del juego)
 Y0 = YF + .0004
@@ -395,6 +400,13 @@ for i in range(-3, 4):
 luz('relleno', 'AREA', 0, -3.2, 3.2, 260, color=(1., .86, .7), rot=(.9, 0, 0), size=3.5)
 w = bpy.data.worlds.new('mundo'); S.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (.05, .032, .02, 1); w.node_tree.nodes['Background'].inputs[1].default_value = .35
 
+# ------------------------------------------------------------------ la dealer (opcional): --dealer archivo.glb [--pose base|da]
+DEALER = None
+if arg('dealer'):
+    import dealer as DL
+    arm, dm = DL.carga(os.path.abspath(arg('dealer')), col('dealer')); arm.location = (0, DL.ADELANTE, 0); bpy.context.view_layer.update()
+    DL.aplica(arm, DL.poses(arm)[arg('pose', 'base')]); DEALER = dm
+
 # ------------------------------------------------------------------ cámaras
 def camara(name, loc, rot=None, mira=None, lente=None, fov_v=None, foco=1., f=2.8):
     d = bpy.data.cameras.new(name); o = bpy.data.objects.new(name, d); SALA.objects.link(o); o.location = loc; d.sensor_fit = 'VERTICAL'; d.sensor_height = 24
@@ -403,7 +415,9 @@ def camara(name, loc, rot=None, mira=None, lente=None, fov_v=None, foco=1., f=2.
     d.dof.use_dof = True; d.dof.focus_distance = foco; d.dof.aperture_fstop = f; d.clip_start = .05; return o
 CAMS = {'asiento': camara('asiento', (0, -1.28, 1.36), rot=(PI / 2 - .29, 0, 0), fov_v=60, foco=1.0, f=2.2),          # la misma vista que tienes sentado en el juego
         'tres': camara('tres', (2.35, -2.95, 2.0), mira=(-.02, -.1, .78), lente=36, foco=3.75, f=3.5),
-        'cerca': camara('cerca', (.36, -1.0, 1.25), mira=(.02, -.46, .93), lente=42, foco=.72, f=5.)}
+        'cerca': camara('cerca', (.36, -1.0, 1.25), mira=(.02, -.46, .93), lente=42, foco=.72, f=5.),
+        'dealer': camara('dealer', (.42, -.95, 1.42), mira=(0, .42, 1.2), lente=38, foco=1.45, f=4.),
+        'lado': camara('lado', (1.9, .35, 1.5), mira=(0, .3, 1.05), lente=40, foco=1.9, f=4.)}
 S.camera = CAMS[CAM.split(',')[0]]
 
 # ------------------------------------------------------------------ render
@@ -441,62 +455,87 @@ if OUT:
         t1 = time.time(); S.camera = CAMS[nombre]; S.render.filepath = os.path.abspath(OUT.replace('{cam}', nombre)); bpy.ops.render.render(write_still=True); print('render listo', nombre, round(time.time() - t1, 1), 's', flush=True)
 
 # ------------------------------------------------------------------ horneado
-# Junta la mesa en una sola malla, le hace un UV sin traslapes y hornea ahí la luz con todo y color.
-# La mano en juego se esconde para que sus sombras no queden pintadas en el paño.
-if BAKE:
+# Junta unas piezas en una sola malla, le hace un UV sin traslapes y hornea ahí la luz con todo y color.
+# Sale <nombre>_horneada.png y la malla <nombre>_hd.bin/.json en las medidas del juego.
+def hornea(nombre, fuente, ocultar=(), org=(0., 0.), res=4096, smart=False, pesos=None, decima=0.):
     import struct, json, time
-    os.makedirs(BAKE, exist_ok=True); t0 = time.time()
-    w.node_tree.nodes['Background'].inputs[0].default_value = (.5, .38, .27, 1); w.node_tree.nodes['Background'].inputs[1].default_value = .45      # luz de relleno pareja: en el juego la base no debe quedar negra
-    for o in MESA.objects:
+    from bpy_extras import mesh_utils
+    t0 = time.time(); fuente = [o for o in fuente if o.type == 'MESH']
+    for o in fuente:
         for md in o.modifiers:
             if md.type == 'SUBSURF': md.levels = md.render_levels = 1
-    dg = bpy.context.evaluated_depsgraph_get(); dg.update(); BK = col('horneado'); piezas = []
-    for o in list(MESA.objects):
-        if o.type != 'MESH': continue
+    dg = bpy.context.evaluated_depsgraph_get(); dg.update(); BK = col('horneado_' + nombre); piezas = []
+    for o in fuente:
         me = bpy.data.meshes.new_from_object(o.evaluated_get(dg), preserve_all_data_layers=True, depsgraph=dg)
         if not me.uv_layers: me.uv_layers.new(name='UVMap')
         me.uv_layers[0].name = 'UVMap'; me.uv_layers.active = me.uv_layers['UVMap']
         if 'horneado' not in me.uv_layers: me.uv_layers.new(name='horneado')
         n = bpy.data.objects.new('h_' + o.name, me); n.matrix_world = o.matrix_world.copy(); BK.objects.link(n); piezas.append(n)
-    for o in list(MESA.objects) + list(MANO.objects): o.hide_render = True
+    for o in list(fuente) + list(ocultar): o.hide_render = True
     for o in vl.objects: o.select_set(False)
     for n in piezas: n.select_set(True)
-    vl.objects.active = piezas[0]; bpy.ops.object.join(); H = vl.objects.active; H.name = 'mesa_horneada'; me = H.data
-    uvb = me.uv_layers['horneado']; me.uv_layers['UVMap'].active_render = True; me.uv_layers.active = uvb
-    bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.average_islands_scale(); bpy.ops.object.mode_set(mode='OBJECT')
-    # más pixeles para lo que se ve de cerca (paño, letrero, fichas) y menos para la base
-    from bpy_extras import mesh_utils
-    PESO = {'pano': 1.5, 'm_letrero': 1.6, 'madera': .6, 'madera_osc': .6, 'negro': .5, 'laton': .7}
+    vl.objects.active = piezas[0]; bpy.ops.object.join(); H = vl.objects.active; H.name = nombre + '_horneada'; me = H.data
+    if decima: md = H.modifiers.new('dec', 'DECIMATE'); md.ratio = decima; bpy.ops.object.modifier_apply(modifier=md.name); me = H.data      # menos triángulos: en el juego hay cientos
+    me.uv_layers['UVMap'].active_render = True; me.uv_layers.active = me.uv_layers['horneado']
+    bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.select_all(action='SELECT')
+    if smart: bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=.002)
+    bpy.ops.uv.average_islands_scale(); bpy.ops.object.mode_set(mode='OBJECT')
+    # más pixeles para lo que se ve de cerca y menos para lo demás
     me = H.data; nombres = [mm.name for mm in me.materials]; me.uv_layers.active = me.uv_layers['horneado']; uvd = me.uv_layers['horneado'].data
-    for isla in mesh_utils.mesh_linked_uv_islands(me):
-        k = PESO.get(nombres[me.polygons[isla[0]].material_index], 1.)
+    for isla in mesh_utils.mesh_linked_uv_islands(me) if pesos else ():
+        k = pesos.get(nombres[me.polygons[isla[0]].material_index], 1.)
         if k == 1.: continue
         ls = [li for pi in isla for li in me.polygons[pi].loop_indices]; ux = sum(uvd[li].uv.x for li in ls) / len(ls); uy = sum(uvd[li].uv.y for li in ls) / len(ls)
         for li in ls: uvd[li].uv = (ux + (uvd[li].uv.x - ux) * k, uy + (uvd[li].uv.y - uy) * k)
-    bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.pack_islands(margin=.0012, rotate=True); bpy.ops.object.mode_set(mode='OBJECT')
-    print('horneado: malla lista,', len(me.polygons), 'caras,', round(time.time() - t0, 1), 's')
-    im = bpy.data.images.new('mesa_horneada', BAKE_RES, BAKE_RES, alpha=False, float_buffer=True)
+    bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.pack_islands(margin=.0012 if res > 2048 else .003, rotate=True); bpy.ops.object.mode_set(mode='OBJECT')
+    print('horneado', nombre + ': malla lista,', len(me.polygons), 'caras,', round(time.time() - t0, 1), 's', flush=True)
+    im = bpy.data.images.new(nombre + '_horneada', res, res, alpha=False, float_buffer=True); puestos = []
     for mm in me.materials:
         nt = mm.node_tree
         for nd in nt.nodes: nd.select = False
-        nd = nt.nodes.new('ShaderNodeTexImage'); nd.image = im; nd.select = True; nt.nodes.active = nd
+        nd = nt.nodes.new('ShaderNodeTexImage'); nd.image = im; nd.select = True; nt.nodes.active = nd; puestos.append((nt, nd))
     cy.samples = BAKE_SPP; cy.use_adaptive_sampling = False; S.render.bake.margin = 6; S.render.bake.use_clear = True
     S.render.image_settings.file_format = 'PNG'; S.render.image_settings.color_mode = 'RGB'
-    bpy.ops.object.bake(type='COMBINED'); print('horneado: imagen lista,', round(time.time() - t0, 1), 's'); im.save_render(os.path.join(BAKE, 'mesa_horneada.png'), scene=S)
-    for mm in me.materials:
-        b = bsdf(mm)
-        if b.inputs['Metallic'].default_value > .5: b.inputs['Metallic'].default_value = 0.; b.inputs['Roughness'].default_value = .6
-    S.render.bake.use_pass_glossy = False; bpy.ops.object.bake(type='COMBINED'); print('horneado: imagen mate lista,', round(time.time() - t0, 1), 's'); im.save_render(os.path.join(BAKE, 'mesa_horneada_mate.png'), scene=S)
-    # malla para el juego: x igual, y = altura, z = -y de Blender; posiciones y UV en enteros de 16 bits
+    for o in vl.objects: o.select_set(False)
+    H.select_set(True); vl.objects.active = H
+    bpy.ops.object.bake(type='COMBINED'); im.save_render(os.path.join(BAKE, nombre + '_horneada.png'), scene=S); print('horneado', nombre + ': imagen lista,', round(time.time() - t0, 1), 's', flush=True)
+    for nt, nd in puestos: nt.nodes.remove(nd)
+    # malla para el juego: x igual, y = altura, z = -y de Blender, medida desde `org`; posiciones y UV en enteros de 16 bits
     me.calc_loop_triangles(); uvd = me.uv_layers['horneado'].data; mw = H.matrix_world; mapa = {}; pos = []; uvs = []; idx = []
     for t in me.loop_triangles:
         for li in t.loops:
             vi = me.loops[li].vertex_index; uv = uvd[li].uv; key = (vi, int(round(min(1, max(0, uv.x)) * 65535)), int(round(min(1, max(0, uv.y)) * 65535)))
-            if key not in mapa: mapa[key] = len(pos); c = mw @ me.vertices[vi].co; pos.append((c.x, c.z, -c.y)); uvs.append(key[1:])
+            if key not in mapa: mapa[key] = len(pos); c = mw @ me.vertices[vi].co; pos.append((c.x - org[0], c.z, -(c.y - org[1]))); uvs.append(key[1:])
             idx.append(mapa[key])
     lo = [min(p[i] for p in pos) for i in range(3)]; hi = [max(p[i] for p in pos) for i in range(3)]
-    q = [int(round((p[i] - lo[i]) / (hi[i] - lo[i]) * 65535)) for p in pos for i in range(3)]
-    with open(os.path.join(BAKE, 'mesa_hd.bin'), 'wb') as f:
+    q = [int(round((p[i] - lo[i]) / (hi[i] - lo[i]) * 65535)) for p in pos for i in range(3)]; q += [0] * (len(q) % 2)      # relleno: los índices de 32 bits empiezan en múltiplo de 4
+    with open(os.path.join(BAKE, nombre + '_hd.bin'), 'wb') as f:
         f.write(struct.pack('<%dH' % len(q), *q)); f.write(struct.pack('<%dH' % (len(uvs) * 2), *[v for uv in uvs for v in uv])); f.write(struct.pack('<%dI' % len(idx), *idx))
-    json.dump({'verts': len(pos), 'tris': len(idx) // 3, 'min': lo, 'max': hi}, open(os.path.join(BAKE, 'mesa_hd.json'), 'w'))
-    print('horneado: exportado', len(pos), 'vértices,', len(idx) // 3, 'triángulos,', round(time.time() - t0, 1), 's')
+    json.dump({'verts': len(pos), 'tris': len(idx) // 3, 'min': lo, 'max': hi}, open(os.path.join(BAKE, nombre + '_hd.json'), 'w'))
+    print('horneado', nombre + ': exportado', len(pos), 'vértices,', len(idx) // 3, 'triángulos,', round(time.time() - t0, 1), 's', flush=True)
+    for o in list(fuente) + list(ocultar): o.hide_render = False
+    H.hide_render = True
+
+def hornea_uv(nombre, o, res=2048):
+    """hornea la luz sobre el UV que la pieza ya trae (la dealer): no se toca su malla"""
+    import time
+    t0 = time.time(); im = bpy.data.images.new(nombre + '_horneada', res, res, alpha=False, float_buffer=True); puestos = []
+    for mm in o.data.materials:
+        nt = mm.node_tree
+        for nd in nt.nodes: nd.select = False
+        nd = nt.nodes.new('ShaderNodeTexImage'); nd.image = im; nd.select = True; nt.nodes.active = nd; puestos.append((nt, nd))
+    cy.samples = BAKE_SPP; cy.use_adaptive_sampling = False; S.render.bake.margin = 8; S.render.bake.use_clear = True
+    S.render.image_settings.file_format = 'PNG'; S.render.image_settings.color_mode = 'RGB'
+    for q in vl.objects: q.select_set(False)
+    o.select_set(True); vl.objects.active = o
+    bpy.ops.object.bake(type='COMBINED'); im.save_render(os.path.join(BAKE, nombre + '_horneada.png'), scene=S); print('horneado', nombre + ': imagen lista,', round(time.time() - t0, 1), 's', flush=True)
+    for nt, nd in puestos: nt.nodes.remove(nd)
+
+if BAKE:
+    os.makedirs(BAKE, exist_ok=True)
+    w.node_tree.nodes['Background'].inputs[0].default_value = (.5, .38, .27, 1); w.node_tree.nodes['Background'].inputs[1].default_value = .45      # luz de relleno pareja: en el juego la base no debe quedar negra
+    QUE = arg('bake_que', 'mesa').split(',')
+    if 'dealer' in QUE and DEALER: hornea_uv('dealer', DEALER, min(BAKE_RES, 2048))
+    if 'silla' in QUE: hornea('silla', SILLA_C, org=(ASIENTOS[2][0], ASIENTOS[2][1]), res=min(BAKE_RES, 2048), smart=True, decima=.45)
+    if 'mesa' in QUE:      # la mano en juego se esconde para que sus sombras no queden pintadas en el paño
+        hornea('mesa', list(MESA.objects), ocultar=list(MANO.objects), res=BAKE_RES, pesos={'pano': 1.5, 'm_letrero': 1.6, 'madera': .6, 'madera_osc': .6, 'negro': .5, 'laton': .7})
