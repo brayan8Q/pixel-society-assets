@@ -21,8 +21,12 @@ Parámetros opcionales: `?q=baja|media|alta|ultra` (calidad), `y=2000…2009` (a
 | `js/*_hd.js`, `js/pano_mesa*.js`, `js/luz/` | Piezas con la luz horneada en Cycles: mesa, banco, tragamonedas, dealer, la foto de 360° que se ve al sentarte y la luz del piso de cada sala. Los genera `blender/mesa_hd/empaca.py`; no se editan a mano. |
 | `blender/` | Scripts de Blender que modelan todo (`modelos.py`, `letreros.py`, `texturas.py`…). |
 | `blender/mesa_hd/` | La mesa de blackjack, la tragamonedas y la dealer en alta calidad, y el horneado. |
+| `blender/mesa_hd/tex/`, `ph/` | Texturas que usa `mesa_hd.py`: paño, alfombra y cartas (propias) y madera, cuero y terciopelo (Poly Haven, CC0). |
+| `blender/mesa_hd/horneado/`, `pano/`, `luz_salas/` | Lo que salió de Cycles antes de empacarlo para la página: piezas horneadas, las fotos de 360° (8192 x 4096) y el mapa de luz del piso de cada sala. |
 | `geo/` | Scripts que sacan las medidas reales de la ciudad (lidar y huellas de edificios). |
-| `concepto/` | Renders de Blender e imágenes de concepto (no son capturas del juego). |
+| `concepto/` | Renders de Blender e imágenes de concepto (no son capturas del juego). En `concepto/renders/` están los PNG originales. |
+| `capturas/` | Fotos reales del juego corriendo en el navegador. |
+| `herramientas/` | Capturas automáticas (`captura.js`), prueba como visitante (`prueba_visitante.js`), horneado por lotes de la luz de las salas (`hornea_salas.sh`). |
 
 ## Cómo se hornea
 
