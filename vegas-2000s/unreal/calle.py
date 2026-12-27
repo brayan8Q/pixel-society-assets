@@ -10,8 +10,8 @@ import json, math, time, unreal
 
 PASOS = ('importa', 'mats', 'monta', 'paseo')
 SRC, DAT, DEST, NIVEL = '/project/ue/in/calle.glb', '/project/ue/in/calle.json', '/Game/Vegas/CalleGLB', '/Game/Vegas/Calle'
-EXP = 1.6            # pasos de exposición (subir aclara)
-BRILLO = {'foco': 14., 'luz': 5., 'banado': 1.1, 'otro': 3.}      # por cuánto se multiplica lo que brilla
+EXP = 0.5            # pasos de exposición (subir aclara)
+BRILLO = {'foco': 14., 'luz': 2.4, 'banado': .5, 'otro': 1.6}      # por cuánto se multiplica lo que brilla
 TRAMO = (3050., 3950.)     # metros de avenida que recorre la cámara (del Aladdin al Caesars) ; ver EJE
 SEG, FPS, H = 40, 30, 90   # segundos de recorrido, cuadros por segundo, cuadros quietos al inicio (la luz se asienta; se cortan)
 # eje de la avenida (js/ciudad.js): metros desde el sur -> x, z del juego
@@ -178,7 +178,7 @@ def monta():
     except Exception as e: print('  sin luna de atmósfera', str(e)[:60])
     nace(unreal.SkyAtmosphere, 'atmosfera')
     sk = nace(unreal.SkyLight, 'ambiente'); c = sk.light_component; c.set_mobility(unreal.ComponentMobility.MOVABLE)
-    for k, v in (('real_time_capture', True), ('intensity', 2.5)):
+    for k, v in (('real_time_capture', True), ('intensity', 1.6)):
         try: c.set_editor_property(k, v)
         except Exception as e: print('  ambiente sin', k, str(e)[:60])
     fo = nace(unreal.ExponentialHeightFog, 'bruma'); c = fo.component
@@ -190,10 +190,10 @@ def monta():
     except Exception as e: J = {'luces': []}; print('sin', DAT, str(e)[:60])
     z0, z1 = -EJE[-1][2] + 150, -EJE[0][2] - 150; n = 0
     for x, y, z, r, g, b, s in J['luces']:
-        if not (z1 < -z < z0) or n >= 260 or y > 16. or abs(x - en_eje(-z)[0]) > 130.: continue      # solo los del tramo y cerca de la avenida
+        if not (z1 < -z < z0) or n >= 260 or y > 16. or y < 5. or abs(x - en_eje(-z)[0]) > 130.: continue      # solo los del tramo y cerca de la avenida
         a = nace(unreal.PointLight, 'farol_%d' % n, ue(x, y, z)); a.set_folder_path('faroles'); c = a.light_component
-        c.set_mobility(unreal.ComponentMobility.MOVABLE); c.set_editor_property('intensity_units', unreal.LightUnits.CANDELAS); c.set_intensity(60. * s)
-        c.set_light_color(unreal.LinearColor(r, g, b, 1.), False); c.set_cast_shadows(False); c.set_attenuation_radius(2800.); c.set_source_radius(18.); n += 1
+        c.set_mobility(unreal.ComponentMobility.MOVABLE); c.set_editor_property('intensity_units', unreal.LightUnits.CANDELAS); c.set_intensity(28. * s)
+        c.set_light_color(unreal.LinearColor(.6 + .4 * r, .52 + .4 * g, .4 + .4 * b, 1.), False); c.set_cast_shadows(False); c.set_attenuation_radius(2800.); c.set_source_radius(18.); n += 1
     print('faroles', n, 'de', len(J['luces']))
     v = nace(unreal.PostProcessVolume, 'imagen'); v.set_editor_property('unbound', True); s = v.settings
     def pon(**kw):
@@ -203,7 +203,7 @@ def monta():
     pon(auto_exposure_method=unreal.AutoExposureMethod.AEM_MANUAL, auto_exposure_bias=EXP, auto_exposure_apply_physical_camera_exposure=False,
         dynamic_global_illumination_method=unreal.DynamicGlobalIlluminationMethod.LUMEN, reflection_method=unreal.ReflectionMethod.LUMEN,
         lumen_scene_lighting_quality=2., lumen_scene_detail=2., lumen_final_gather_quality=2., lumen_reflection_quality=2., lumen_max_reflection_bounces=2,
-        bloom_intensity=.9, vignette_intensity=.25, film_grain_intensity=0., scene_fringe_intensity=0., motion_blur_amount=0.)
+        bloom_intensity=.55, vignette_intensity=.25, film_grain_intensity=0., scene_fringe_intensity=0., motion_blur_amount=0.)
     v.set_editor_property('settings', s)
     try: unreal.get_default_object(unreal.EditorPerformanceSettings).set_editor_property('throttle_cpu_when_not_foreground', False)
     except Exception as e: print('sin ajuste de fondo', str(e)[:80])
@@ -220,8 +220,8 @@ def toma(t):
     """t de 0 a 1: va por los carriles que suben al norte, a la altura de un autobús de dos pisos, y voltea a los dos lados."""
     s = TRAMO[0] + (TRAMO[1] - TRAMO[0]) * t; x, z, tx, tz = en_eje(s); q = math.hypot(tx, tz); tx /= q; tz /= q
     nx, nz = -tz, tx                                    # normal del eje: hacia el oriente
-    p = ue(x + nx * 7.5, 3.3, z + nz * 7.5)
-    giro = math.degrees(math.atan2(tz, tx)) + 42. * math.sin(t * math.pi * 3.) * (1. - .25 * t); cabeceo = 5. + 4. * math.sin(t * math.pi * 2.)
+    p = ue(x + nx * 5., 7.5, z + nz * 5.)      # a 7.5 m: a la altura de la calle atravesaba los autobuses parados
+    giro = math.degrees(math.atan2(tz, tx)) + 42. * math.sin(t * math.pi * 3.) * (1. - .25 * t); cabeceo = -2. + 4. * math.sin(t * math.pi * 2.)
     return p, cabeceo, giro
 
 

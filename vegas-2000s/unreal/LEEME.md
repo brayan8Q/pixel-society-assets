@@ -70,7 +70,18 @@ En `calle/` está el resultado del año 2002 de noche, partido en tres para que 
 cat calle/calle.glb.parte* > /project/ue/in/calle.glb && cp calle/calle.json /project/ue/in/
 ```
 
-`calle.py` (dentro del editor, `ue_py calle < calle.py`) hace todo por pasos: importa, ajusta materiales (paleta sin promedios, brillo, **viento en palmeras y arbustos**, **focos que parpadean** como en el juego), monta cielo de noche, faroles, exposición y Lumen, y deja una cámara que recorre la avenida del Aladdin al Caesars en 40 s. **Todavía no se ha corrido en Unreal**: en Blender sí se comprobó que el GLB abre y se ve bien.
+`calle.py` (dentro del editor, `ue_py calle < calle.py`) hace todo por pasos: importa, ajusta materiales (paleta sin promedios, brillo, **viento en palmeras y arbustos**, **focos que parpadean** como en el juego), monta cielo de noche, faroles, exposición y Lumen, y deja una cámara que recorre la avenida del Aladdin al Caesars en 40 s. En Blender se comprobó que el GLB abre y se ve bien.
+
+**Ya se corrió en Unreal 5.9** (RTX PRO 6000, 20 minutos de renta): los cuatro pasos pasaron a la primera. Entran 1,698 actores, 856 mallas, 275 materiales y 284 texturas en 51 s. El recorrido de 1,290 cuadros a 1920×1080 se graba en 5 minutos:
+
+```
+MAPA=/Game/Vegas/Calle ALTO=1080 runuser -u ue4 --preserve-environment -- /usr/local/bin/ue_juego.sh "BugItGo -6815 -304862 750 -2.00 -88.34 0" 87.7 43 30
+ffmpeg -framerate 30 -start_number 90 -i MovieFrame%05d.png -c:v libx264 -crf 19 -pix_fmt yuv420p calle.mp4
+```
+
+Lo que se ajustó al verlo (ya está en `calle.py`): la exposición de 1.6 quemaba todo, quedó en 0.5; el brillo de letreros y fachadas bañadas bajó a la mitad; los faroles del JSON a menos de 5 m de altura eran faros de autos y teñían el asfalto de rojo y verde, se quitaron; la cámara a la altura de la banqueta atravesaba los autobuses parados, va a 7.5 m.
+
+**Resultado honesto: funciona, pero NO se ve real.** La geometría es la del juego web: cajas de color plano, sin relieve ni materiales. Unreal solo la ilumina mejor. La mesa de blackjack se ve real porque se modeló con detalle y materiales medidos; la calle necesita ese mismo trato edificio por edificio (fachadas con relieve, materiales PBR de piedra, estuco, vidrio y asfalto, autos y palmeras de verdad, gente). Este GLB sirve de plano a escala para colocar esos edificios, no como arte final.
 
 No salen en el GLB: cielo, cerros, gente, chorros de las fuentes ni destellos (en el juego son sombreadores propios); los autos salen quietos.
 
