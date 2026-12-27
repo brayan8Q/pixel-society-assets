@@ -2,7 +2,7 @@
 
 La misma escena del render de Blender (`blender/mesa_hd/mesa_hd.py`: mesa de blackjack, sillas, dealer, mano y la sala) pasada a Unreal Engine 5.9 para verla en tiempo real con luz Lumen.
 
-Estado: el motor abre y la escena se importa en una computadora rentada con tarjeta NVIDIA (escritorio Linux). **Todavía no hay captura de la escena iluminada dentro de Unreal.**
+Estado: **funciona.** La mesa de blackjack corre como juego (sin ventana) en una computadora rentada con tarjeta NVIDIA RTX PRO 6000, y de ahí salió un video de 10 s a 1920×1200 con la cámara rodeando la mesa y las 105 maquinitas encendidas.
 
 ## Qué hay aquí
 
@@ -38,8 +38,34 @@ El motor (82 GB) y el proyecto viven en `/project/ue`, que se conserva al apagar
 5. `ue_py NOMBRE < script.py` — manda un script a ese buzón y muestra lo que imprimió.
 6. `DefaultEngine_extra.ini` — ajustes de render del proyecto.
 
+## Cómo se graba (lo que sí funciona)
+
+1. `prepara.sh` en la caja (instala los ayudantes y calienta el disco).
+2. `ue_sin_ventana.sh` abre el editor sin ventana (unos 30 s con el disco caliente); los scripts se le mandan con `ue_py NOMBRE < script.py`: `importa_mesa.py`, `monta_mesa.py`, `ajusta_mesa.py`, `paseo.py`.
+3. `ue_juego.sh "BugItGo X Y Z cabeceo giro 0" FOV segundos cuadros_por_segundo` corre el nivel como juego y guarda un PNG por cuadro en `Blank/Saved/Screenshots/LinuxEditor/`.
+4. `ffmpeg -framerate 30 -start_number 90 -i MovieFrame%05d.png -frames:v 298 -c:v libx264 -crf 17 -pix_fmt yuv420p paseo.mp4` (esperar a que el juego termine de escribir los cuadros).
+
+Cámaras (1920×1200; `BugItGo` en cm y grados | campo de visión horizontal):
+
+| cámara | BugItGo | FOV |
+|---|---|---|
+| asiento | `0 128 136 -16.62 -90 0` | 85.46 |
+| tres | `235 295 200 -18.22 -129.75 0` | 56.14 |
+| cerca | `36 100 125 -26.63 -122.20 0` | 49.13 |
+| dealer | `42 95 142 -8.73 -107.04 0` | 53.61 |
+| lado | `190 -35 150 -13.32 178.49 0` | 51.28 |
+| maquina.105 | `201 -1025 130 -9.41 -69.59 0` | 87.66 |
+
+## Lo que NO hay que hacer
+
+- **No usar `take_high_res_screenshot` (`foto.py`, `ue_foto`) en el editor.** Con los materiales ya compilados tumbó la tarjeta tres veces (`VK_ERROR_DEVICE_LOST` en Lumen) en dos tarjetas L40S distintas; una tarjeta caída no se recupera hasta cambiar de computadora. El modo juego con `-dumpmovie` no falla.
+- No prender el trazado de rayos por hardware junto con una importación (primera caída).
+- El exportador ya deja cada grupo repetido en sus propios ejes; antes las luces de las maquinitas salían enterradas bajo el piso y por eso se veían apagadas.
+
 ## Pendiente
 
-- Captura de la escena dentro de Unreal y ajuste de materiales (paño, vidrio, laca) contra el render de Blender.
+- Pantallas de las maquinitas: brillan en color liso; falta pasarles su dibujo (la textura de brillo no viaja en el glb).
+- Vidrio, ámbar y acrílico: el motor avisa que no los acepta como translúcidos en mallas Nanite; hay que quitar Nanite a `mano` y `g_conjunto` o separar esas piezas.
+- Comparar cuadro contra el render de Blender (cromo, laca, pelo del dealer) y afinar.
 - Trazado de rayos por hardware: apagado. La única vez que se prendió, la tarjeta rentada se desconectó reportando un error de memoria propio; no quedó claro si tuvo relación.
 - Una sala completa de casino y la calle.
