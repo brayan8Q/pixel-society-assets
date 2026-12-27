@@ -102,3 +102,4 @@ def palmeras(XF, Z0, semilla=5):
     for y in (172., 184., 196., 245., 258., 270., 282.): copia(D[rnd.randrange(3)], XF + 2.2, y, Z0, rnd.uniform(0, 6.28), rnd.uniform(.85, 1.))
     y = -60.
     while y < 440.: copia(D[rnd.randrange(3)], -17.9 - 4.5, y + rnd.uniform(-1.5, 1.5), Z0, rnd.uniform(0, 6.28), rnd.uniform(.9, 1.1)); y += 14.
+    return D, A

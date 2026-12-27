@@ -1,4 +1,4 @@
-"""Los dos letreros de la cuadra: el globo Montgolfier del Paris (neón y focos) y el pilón del Aladdin.
+"""El letrero del Paris: el globo Montgolfier (neón y focos) con sus tableros. El anuncio del Aladdin está en jardin.py.
 
 Los textos son descriptivos de la época; no se copian logotipos.
 """
@@ -91,29 +91,4 @@ def globo(x, y, z0=0.):
     for T, nm in ((fachada_este(x, y), 'o'), (mira_sur(x, y), 's'), (mira_norte(x, y), 'n')):
         objs.append(texto_curvo('Paris', 'kaushan-script.ttf', 4.4, 'neon_blanco', T @ Matrix.Translation((0, 0, z0 + ZB + 9.2)), R + .25, .14, 'globo_nombre_' + nm))
     foco('globo_luz', (x, y, z0 + ZB + 9.), (.25, .4, 1.), 9000., 6.)
-    return objs
-
-
-def pilon_aladdin(x, y, z0=0.):
-    """Pilón del Aladdin: dos fustes de estuco, remate en arco de quilla con el nombre y marquesina de dos caras."""
-    objs = []; M = Malla(); H = 27.
-    for s in (-1, 1):
-        M.torno([(1.15, 0), (1.15, 1.2), (.85, 1.5), (.75, H - 9.), (.95, H - 8.7), (.95, H - 8.2)], x + s * 3.5, y, 'estuco', 8, z0=z0, suave=False)
-        M.torno([(.0, 0), (.6, .1), (.75, .8), (.5, 1.5), (.15, 2.1), (.06, 3.), (.0, 3.2)], x + s * 3.5, y, 'oro', 14, z0=z0 + H + .6)
-    M.caja(x - 4.5, y - .9, z0 + H - 8.2, x + 4.5, y + .9, z0 + H - 7.6, 'marmol')
-    objs.append(M.obj('pilon_aladdin'))
-    for T, nm in ((mira_sur(x, y - .95, z0), 's'), (mira_norte(x, y + .95, z0), 'n')):
-        B = Malla(); bp = []
-        # remate: panel con arco de quilla
-        from base import arco_pts
-        A = [(u, H - 7.6 + z) for u, z in arco_pts(8.4, 1.0, 'quilla', 24)]
-        for i in range(len(A) - 1): B.cara([(A[i][0], 0, H - 7.6), (A[i + 1][0], 0, H - 7.6), (A[i + 1][0], 0, A[i + 1][1]), (A[i][0], 0, A[i][1])], 'tablero_vino', (0, -1, 0))
-        for i in range(len(A) - 1):
-            viga(B, (A[i][0], -.08, A[i][1]), (A[i + 1][0], -.08, A[i + 1][1]), .1, 'neon_ambar')
-            L = math.hypot(A[i + 1][0] - A[i][0], A[i + 1][1] - A[i][1]); k = max(1, int(L / .25))
-            for j in range(k): t = j / k; bp.append((A[i][0] + (A[i + 1][0] - A[i][0]) * t, -.22, A[i][1] + (A[i + 1][1] - A[i][1]) * t - .22))
-        tablero(B, T, objs, bp, -2.9, 2.9, H - 14.6, H - 9., 'tablero_blanco', ['DESERT', 'PASSAGE', '130 SHOPS'], nombre='pilon_t1' + nm)
-        tablero(B, T, objs, bp, -2.9, 2.9, H - 18.4, H - 14.9, 'tablero_vino', ['THEATRE FOR THE', 'PERFORMING ARTS'], letra='letra_oro', nombre='pilon_t2' + nm)
-        objs.append(B.obj('pilon_tableros_' + nm, T)); objs.append(focos_malla(bp, .05, 'foco', 'pilon_focos_' + nm, T))
-        objs.append(texto('Aladdin', 'aladin.ttf', 2.6, 'neon_ambar', T @ Matrix.Translation((0, -.12, H - 6.7)), .14, 'pilon_nombre_' + nm))
     return objs

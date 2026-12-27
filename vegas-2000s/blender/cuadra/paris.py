@@ -186,6 +186,29 @@ def arco_triunfo(M, cu, cd, luces, T, w=30., prof=14.5, h=33.):
     luces.append(((T @ Matrix.Translation((cu, cd, .5))).translation, kelvin(2700), 6000., .4, (T @ Matrix.Translation((cu, cd, 14.))).translation, 110.))
 
 
+def fuente(M, cu, cd, luces, T, r=4.6):
+    """Fuente de la plaza (como la Fontaine des Mers): pila blanca, dos platos de bronce verde con figuras y caídas de agua."""
+    M.torno([(r, 0), (r, .85), (r + .12, .9), (r + .12, 1.02), (r - .42, 1.02), (r - .42, .15)], cu, cd, 'marmol', 40, suave=False)
+    for i in range(8):                                                              # pilastras de la pila
+        a = i * math.pi / 4 + math.pi / 8; M.caja(cu + r * math.cos(a) - .32, cd + r * math.sin(a) - .32, 0, cu + r * math.cos(a) + .32, cd + r * math.sin(a) + .32, 1.12, 'marmol')
+    M.torno([(0.0, .72), (r - .42, .72)], cu, cd, 'agua_fuente', 40)
+    M.torno([(1.9, .3), (1.9, .95), (1.5, 1.05), (1.25, 1.5), (.95, 2.5), (.8, 3.3)], cu, cd, 'cobre', 20)
+    for i in range(6):                                                              # figuras sentadas alrededor del pedestal
+        a = i * math.pi / 3; x, y = cu + 1.7 * math.cos(a), cd + 1.7 * math.sin(a)
+        M.torno([(0.0, 0), (.42, .05), (.5, .5), (.36, .95), (.3, 1.3), (.16, 1.42), (.2, 1.6), (.12, 1.78), (0.0, 1.82)], x, y, 'cobre', 10, z0=1.0)
+    M.torno([(.8, 3.3), (1.4, 3.42), (2.9, 3.85), (3.25, 4.12), (3.3, 4.3), (3.12, 4.3), (2.7, 4.05), (.6, 3.75)], cu, cd, 'cobre', 32)       # plato grande
+    M.torno([(.6, 3.75), (.55, 4.4), (.75, 4.6), (.5, 5.2), (.42, 5.9)], cu, cd, 'cobre', 14)
+    for i in range(4):
+        a = i * math.pi / 2 + .5; M.torno([(0.0, 0), (.26, .05), (.3, .4), (.2, .8), (.1, .95), (.13, 1.1), (0.0, 1.2)], cu + .85 * math.cos(a), cd + .85 * math.sin(a), 'cobre', 8, z0=4.25)
+    M.torno([(.42, 5.9), (.8, 6.), (1.65, 6.28), (1.85, 6.5), (1.75, 6.52), (1.4, 6.34), (.3, 6.2)], cu, cd, 'cobre', 26)                         # plato chico
+    M.torno([(.3, 6.2), (.22, 6.8), (.36, 7.), (.14, 7.3), (0.0, 7.7)], cu, cd, 'cobre', 10)
+    M.torno([(3.28, 4.28), (3.36, 3.2), (3.5, .74)], cu, cd, 'chorro', 40); M.torno([(1.82, 6.5), (1.9, 5.6), (2.05, 4.32)], cu, cd, 'chorro', 28)  # caídas de agua
+    M.torno([(.12, 7.6), (.3, 7.0), (.6, 6.5)], cu, cd, 'chorro', 12)
+    for i in range(4):
+        a = i * math.pi / 2 + math.pi / 4; p = T @ Matrix.Translation((cu + 3.6 * math.cos(a), cd + 3.6 * math.sin(a), .9))
+        luces.append((p.translation, (.8, 1., .95), 900., .1, (T @ Matrix.Translation((cu, cd, 4.5))).translation, 70.))
+
+
 def paris(T, semilla=11):
     """Arma el frente del Paris. T = marco de fachada, ya retirado de la banqueta para dejar la plaza."""
     rnd = random.Random(semilla); M = Malla(); luces = []
@@ -194,12 +217,18 @@ def paris(T, semilla=11):
     uo = u; u = opera(M, u, 38., luces, T, rnd)
     u = ala_francesa(M, u, 8, luces, T, rnd)
     # farolas de la plaza y reflectores de piso
-    for i in range(18): farola(M, 30. + i * 7.2, -7.2 if 74 < 30. + i * 7.2 < 112 else -6.2, luces, T)
+    for i in range(18):
+        if abs(30. + i * 7.2 - (uo + 19.)) > 6.5: farola(M, 30. + i * 7.2, -7.2 if 74 < 30. + i * 7.2 < 112 else -6.2, luces, T)
+    fuente(M, uo + 19., -9.2, luces, T)
+    est = []
+    for i, letra in enumerate('PARIS'):                                             # estandartes azules entre las columnas del piso alto
+        c = uo + (i + 1.5) * 38. / 7; M.caja(c - .62, -3.86, 8.6, c + .62, -3.82, 14.2, 'estandarte'); M.caja(c - .7, -3.9, 14.2, c + .7, -3.78, 14.3, 'oro_viejo'); est.append((letra, c))
     for i in range(16):
         x = 36.5 + i * 5. + (38. if i >= 8 else 0.)
         luces.append(((T @ Matrix.Translation((x, -1.8, .25))).translation, kelvin(3000), 1300., .12, (T @ Matrix.Translation((x, .2, 11.))).translation, 60.))
     objs = [M.obj('paris_fachada', T)]
     objs.append(texto('PARIS', 'playfair.ttf', 1.7, 'letra_oro', T @ Matrix.Translation((uo + 19., -3.72, 16.45)), .1, 'paris_letrero'))
+    for letra, c in est: objs.append(texto(letra, 'playfair.ttf', .95, 'letra_rosa', T @ Matrix.Translation((c, -3.87, 11.)), .02, 'paris_estandarte_' + letra))
     objs.append(texto('CAFÉ · BRASSERIE', 'playfair.ttf', .5, 'letra', T @ Matrix.Translation((54., -.12, 5.35)), .04, 'paris_cafe'))
     for i, l in enumerate(luces):
         if len(l) == 4: foco(f'paris_luz{i}', l[0], l[1], l[2], l[3])

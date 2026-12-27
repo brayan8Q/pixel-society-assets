@@ -187,7 +187,7 @@ def portal(M, u0, w, luces, T, h=21.5, sale=3.0):
         M.caja(c + s * 7.5 - 1.6, d - 1.0, 8.6 + .1, c + s * 7.5 + 1.6, d, 9.3, 'marmol')
         M.caja(c + s * 7.5 - 1.3, d - .05, 10.2, c + s * 7.5 + 1.3, d, 16.5, 'estuco_rosa', 'Y')
         celosia(M, c + s * 7.5, 10.6, 2.0, 5.5, d - .1, 'oro_viejo', .25)
-    M.caja(u0, d - .06, 17.4, u1, d, 19.9, 'estuco_rosa', 'Y')                                 # friso del letrero
+    M.caja(u0, d - .06, 17.4, u1, d, 19.9, 'estuco_claro', 'Y'); M.caja(u0, d - .1, 17.4, u1, d - .06, 17.7, 'azulejo', 'Y'); M.caja(u0, d - .1, 19.6, u1, d - .06, 19.9, 'azulejo', 'Y')                                 # friso del letrero
     cornisa(M, u0 - .1, u1 + .1, 16.9, d, .4, .5); cornisa(M, u0 - .1, u1 + .1, h, d, .7, .8); almenas(M, u0, u1, h + .8, d - .35, paso=1.5, alto=1.3)
     for u, n in ((u0, -1), (u1, 1)): M.cara([(u, d, 0), (u, 2, 0), (u, 2, h + .8), (u, d, h + .8)], 'estuco', (n, 0, 0))
     M.caja(u0, d + .2, 18.5, u1, 34, h + .8, 'estuco', 'yz'); M.caja(u0, dd + 2.5, 0, u1, 34, 18.5, 'estuco', 'yzZ')
@@ -195,8 +195,8 @@ def portal(M, u0, w, luces, T, h=21.5, sale=3.0):
     for s in (-1, 1): minarete(M, c + s * (w / 2 + .4), d + .4, luces, T, 29.)
     rc = 7.2; z = h + .8; cd = d + 13.
     M.torno([(rc + .6, 0), (rc + .6, .8), (rc, .8), (rc, 4.), (rc + .4, 4.1), (rc + .4, 4.6), (rc - .25, 4.6)], c, cd, 'estuco_claro', 12, z0=z, suave=False)
-    cupula(M, c, cd, z + 4.6, rc - .3, 'oro', 'bulbo', 40, 'oro')
-    luces.append(((T @ Matrix.Translation((c, dd - 1.5, 13.5))).translation, kelvin(2900), 3500., 1.2))
+    cupula(M, c, cd, z + 4.6, rc - .3, 'estuco_rosa', 'bulbo', 40, 'oro')
+    luces.append(((T @ Matrix.Translation((c, dd - 1.5, 13.5))).translation, kelvin(2900), 1200., 1.2))
     luces.append(((T @ Matrix.Translation((c, d - 9., .5))).translation, kelvin(3000), 9000., .2, (T @ Matrix.Translation((c, d, 15.))).translation, 70.))
     return u1
 
@@ -210,13 +210,13 @@ def aladdin(T, semilla=7):
     u = ala(M, u, 8, luces, rotulos, T, rnd)
     u = pabellon(M, u, 16., luces, T, rnd)
     objs = [M.obj('aladdin_fachada', T)]
-    objs.append(texto('DESERT PASSAGE', 'aladin.ttf', 2.1, 'letra_oro', T @ Matrix.Translation((up + 11., -3.12, 17.75)), .12, 'aladdin_letrero'))
+    objs.append(texto('DESERT PASSAGE', 'cinzel.ttf', 1.6, 'letra_oro', T @ Matrix.Translation((up + 11., -3.12, 17.75)), .12, 'aladdin_letrero'))
     for i, (t, c, d, z) in enumerate(rotulos): objs.append(texto(t, 'cinzel.ttf', .42, 'letra', T @ Matrix.Translation((c, d, z)), .03, f'aladdin_rotulo{i}'))
     # reflectores de piso que bañan la planta alta
     for i in range(int(u / 6) + 1):
         x = i * 6. + 3.
         if up - 1 < x < up + 23: continue
-        luces.append(((T @ Matrix.Translation((x, -1.6, .3))).translation, kelvin(3200), 2600., .12, (T @ Matrix.Translation((x, .3, 11.))).translation, 62.))
+        luces.append(((T @ Matrix.Translation((x, -1.6, .3))).translation, kelvin(3900), 3200., .12, (T @ Matrix.Translation((x, .3, 11.))).translation, 62.))
     for a, b in ((0, 16), (u - 16, u)):
         for s in (-1, 1): luces.append(((T @ Matrix.Translation(((a + b) / 2 + s * 5., -1., 19.2))).translation, kelvin(2900), 5000., .2, (T @ Matrix.Translation(((a + b) / 2, 5.5, 27.))).translation, 80.))
     Lo = []

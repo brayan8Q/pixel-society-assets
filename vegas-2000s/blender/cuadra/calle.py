@@ -62,7 +62,7 @@ def calle(XF, Z0, semilla=3):
         # guarnición y banqueta
         a, b = (ARROYO, ARROYO + .25) if s > 0 else (-ARROYO - .25, -ARROYO)
         M.caja(a, Y0, 0, b, Y1, Z0, 'concreto', 'z')
-    M.caja(ARROYO + .25, Y0, 0, XF + 70, Y1, Z0, 'banqueta', 'z'); M.caja(XF - 2.2, Y0, Z0, XF + 12., Y1, Z0 + .012, 'adoquin', 'z')
+    M.caja(ARROYO + .25, Y0, 0, XF + 70, Y1, Z0, 'banqueta', 'z'); M.caja(XF - 2.2, Y0, Z0, XF + 20., Y1, Z0 + .012, 'adoquin', 'z')
     M.caja(-ARROYO - 9., Y0, 0, -ARROYO - .25, Y1, Z0, 'banqueta', 'z')
     # camellón con guarnición y tierra
     M.caja(-MEDIO, Y0, 0, MEDIO, Y1, .18, 'concreto', 'z'); M.caja(-MEDIO + .25, Y0, .18, MEDIO - .25, Y1, .2, 'tierra', 'z')
