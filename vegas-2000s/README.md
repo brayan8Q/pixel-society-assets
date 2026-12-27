@@ -22,6 +22,7 @@ Parámetros opcionales: `?q=baja|media|alta|ultra` (calidad), `y=2000…2009` (a
 | `blender/` | Scripts de Blender que modelan todo (`modelos.py`, `letreros.py`, `texturas.py`…). |
 | `blender/mesa_hd/` | La mesa de blackjack, la tragamonedas y la dealer en alta calidad, y el horneado. |
 | `js/dealer_ik.js`, `js/manos_hd.js` | El movimiento de la dealer: manos con dedos articulados y el cuerpo calculado en vivo (brazos, torso, piernas y cabeza) para que saque la carta del zapato, la lleve en la mano, pague y recoja fichas, y junte las cartas. `manos_hd.js` lo genera `blender/mesa_hd/manos.py`. |
+| `js/ruleta.js` | La ruleta americana (0 y 00): tapete con los 38 números y las apuestas de fuera, rueda con el orden real de los casilleros y bola que rueda y cae, apuestas tocando el tapete (pleno, caballo, calle, cuadro, línea, columnas, docenas y sencillas) y la dealer que gira, marca el número, recoge y paga con la mano. Fichas de mentira. |
 | `blender/mesa_hd/tex/`, `ph/` | Texturas que usa `mesa_hd.py`: paño, alfombra y cartas (propias) y madera, cuero y terciopelo (Poly Haven, CC0). |
 | `blender/mesa_hd/horneado/`, `pano/`, `luz_salas/` | Lo que salió de Cycles antes de empacarlo para la página: piezas horneadas, las fotos de 360° (8192 x 4096) y el mapa de luz del piso de cada sala. |
 | `geo/` | Scripts que sacan las medidas reales de la ciudad (lidar y huellas de edificios). |

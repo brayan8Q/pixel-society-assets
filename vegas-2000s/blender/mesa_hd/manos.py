@@ -26,6 +26,29 @@ for v in m.vertices:
     gs = sorted([(g.weight, gi[g.group]) for g in v.groups if g.group in gi and g.weight > 0], reverse=True)[:4]; t = sum(w for w, _ in gs) or 1
     for k, (w, i) in enumerate(gs): SI[v.index, k] = i; SW[v.index, k] = w / t
 T = np.array([t.vertices[:] for t in m.loop_triangles], np.uint16)
+# proporción: la mano de origen tiene los dedos muy delgados para su largo; se engrosan alrededor de su hueso (más en la base que en la
+# punta), se acortan un poco y la palma gana cuerpo, para que quede una mano de mujer real (17 cm de largo, dedos de 16-18 mm)
+GRUESO, LARGO = 1.17, .95
+hijo = {padre[k]: k for k in orden if padre[k] and padre[k] != 'wrist'}
+for d in DEDOS:                                              # acorta cada falange desde el nudillo (mueve huesos y vértices igual)
+    cad = [k for k in orden if k.startswith(d) and 'metacarpal' not in k] if d != 'thumb' else [k for k in orden if k.startswith('thumb')][1:]
+    for j in range(1, len(cad)):
+        a0, b0 = H[cad[j - 1]].copy(), H[cad[j]].copy(); mov = (b0 - a0) * (LARGO - 1)
+        ids = [orden.index(k) for k in cad[j:]]
+        for i in range(n):
+            w = sum(SW[i, k] for k in range(4) if SI[i, k] in ids)
+            if w > 0: P[i] += mov * w
+        for k in cad[j:]: H[k] = H[k] + mov
+for i in range(n):
+    q = np.zeros(3); wt = 0
+    for k in range(4):
+        b = orden[SI[i, k]]; w = SW[i, k]
+        if w <= 0 or b == 'wrist' or 'metacarpal' in b and not b.startswith('thumb'): continue
+        a0 = H[b]; b0 = H[hijo[b]] if b in hijo else H[b] + (H[b] - H[padre[b]]) * .5; e = b0 - a0; L = np.linalg.norm(e) or 1; e = e / L
+        r = (P[i] - a0) - e * (P[i] - a0).dot(e); g = GRUESO - (.07 if b.endswith('distal') or b.endswith('tip') else 0)
+        q += r * (g - 1) * w; wt += w
+    P[i] += q
+    if wt < .5: P[i, 1] *= 1 + .10 * (1 - wt * 2)            # palma y dorso con más cuerpo
 # uñas: la parte de arriba de la última falange
 una = np.zeros(n)
 for d in DEDOS:
