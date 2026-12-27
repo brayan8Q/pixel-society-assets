@@ -9,6 +9,7 @@ Deja en CARPETA:
 Blender (x, y, z) en metros  ->  Unreal (x, -y, z) en centímetros.
 """
 import bpy, os, sys, json, math, runpy
+from mathutils import Matrix
 import numpy as np
 from PIL import Image
 
@@ -79,6 +80,7 @@ def junta(objs, nombre, local=None):
     VL.update()
     with bpy.context.temp_override(active_object=nuevos[0], object=nuevos[0], selected_objects=nuevos, selected_editable_objects=nuevos): bpy.ops.object.join()
     o = nuevos[0]; o.name = nombre; o.data.name = nombre
+    o.data.transform(o.matrix_world); o.matrix_world = Matrix.Identity(4)      # la malla queda en ejes del grupo: sin esto las copias salían desplazadas por la primera pieza
     for me in [x for x in bpy.data.meshes if x.users == 0]: bpy.data.meshes.remove(me)
     return o
 def vacia(c):
