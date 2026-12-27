@@ -38,6 +38,23 @@ LV.sky = {}; for (const k in window.CIELOS || {}) { const c = window.CIELOS[k], 
 LV.skyGL = 'uniform sampler2D uSky;uniform vec3 uSkyP;vec3 cieloFoto(vec3 n){float u=fract(atan(n.x,n.z)*.15915494+uSkyP.y),v=clamp(.5+asin(clamp(n.y,-1.,1.))*.31830989,.003,.997);vec3 s=texture2D(uSky,vec2(u,v)).rgb;return min(s/(1.004-s),vec3(24.))*uSkyP.x;}\n'; D.at = { value: T.asfalto }; D.an = { value: T.asfalto_n };
 D.rTex = { value: null }; D.rMat = { value: new THREE.Matrix4() }; D.rOn = { value: 0 }; D.wet = { value: 1 };
 
+/* Luz de toda la sala horneada en Cycles (blender/mesa_hd/sala_luz.py --vol): una retícula de sondas con 6 caras, en una textura 3D.
+   Todo lo que recibe luz (paredes, techo, columnas, muebles, gente) lee la sonda de donde está y de la cara hacia la que mira.
+   volK = (ganancia; 0 = apagada, ancho, fondo, -), volY = (altura de la primera capa, de la última, capas, cuánto refleja lo que mira hacia abajo: los techos de casino van pintados oscuros) */
+D.vol = { value: null }; D.volK = { value: new THREE.Vector4(0, 60, 78, 0) }; D.volY = { value: new THREE.Vector4(.3, 5.5, 8, 0) };
+const volPatch = LV.volPatch = s => {
+  if (s.uniforms.uVol || !s.fragmentShader.includes('#include <lights_fragment_begin>') || (LV.renderer && !LV.renderer.capabilities.isWebGL2)) return;
+  s.uniforms.uVol = D.vol; s.uniforms.uVolK = D.volK; s.uniforms.uVolY = D.volY;
+  s.fragmentShader = 'uniform highp sampler3D uVol;uniform vec4 uVolK,uVolY;\n' + s.fragmentShader.replace('#include <lights_fragment_begin>', `#include <lights_fragment_begin>
+#if defined( RE_IndirectDiffuse )
+if(uVolK.x>0.){vec3 vp=(vec4(-vViewPosition-viewMatrix[3].xyz,0.)*viewMatrix).xyz,vn=normalize((vec4(normal,0.)*viewMatrix).xyz),v2=vn*vn;
+vec2 vu=vec2(vp.x/uVolK.y+.5,vp.z/uVolK.z+.5);float vt=clamp(((vp.y-uVolY.x)/(uVolY.y-uVolY.x)*(uVolY.z-1.)+.5)/uVolY.z,.5/uVolY.z,1.-.5/uVolY.z);
+vec3 vc=texture(uVol,vec3(vu,(step(vn.x,0.)+vt)/6.)).rgb*v2.x+texture(uVol,vec3(vu,(2.+step(vn.y,0.)+vt)/6.)).rgb*v2.y*mix(1.,uVolY.w,step(vn.y,0.))+texture(uVol,vec3(vu,(4.+step(vn.z,0.)+vt)/6.)).rgb*v2.z;
+irradiance+=vc*vc*uVolK.x*step(abs(vp.x),uVolK.y*.5+1.)*step(abs(vp.z),uVolK.z*.5+1.);}
+#endif`);
+};
+THREE.Material.prototype.onBeforeCompile = function (s) { volPatch(s); };      /* los materiales sin parche propio también la leen */
+
 /* PBR + aLit (reflectores que bañan la fachada) + grano de concreto en coordenadas de mundo u objeto */
 const litPatch = (m, o = {}) => {
   m.userData.det = o.det ?? .8; m.userData.local = !!o.local;
@@ -57,7 +74,7 @@ diffuseColor.rgb*=mix(1.,(1.+(dT.r-.5)*1.1*${ak})*(.8+.4*dS),uDk);`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=clamp(roughnessFactor+(dT.g-.6)*.5*uDk,.06,1.);')
       .replace('#include <normal_fragment_maps>', LV.mobile ? '#include <normal_fragment_maps>' : `#include <normal_fragment_maps>
 {vec3 q=texture2D(uDn,dU*${sc}).rgb*2.-1.;vec3 w=dY?vec3(q.x,0.,-q.y):dX?vec3(0.,q.y,q.x):vec3(q.x,q.y,0.);normal=normalize(normal+(viewMatrix*vec4(w*${bp}*uDk,0.)).xyz);}`)
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance*=uLit;totalEmissiveRadiance+=diffuseColor.rgb*vLit*uLit*(.5+.4*dT.r*uDk);');
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance*=uLit;totalEmissiveRadiance+=diffuseColor.rgb*vLit*uLit*(.5+.4*dT.r*uDk);'); volPatch(s);
   };
   return m;
 };

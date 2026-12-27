@@ -5,7 +5,7 @@ Pieza:  python empaca.py DIR_HORNEADO SALIDA.js [lado_px] [calidad_jpg] [nombre]
 Foto de 360° desde el asiento:
         python empaca.py --pano FOTO.png SALIDA.js [ancho_px] [calidad_jpg]   -> window.PANO_MESA
 Luz del piso de una sala (sale de sala_luz.py):
-        python empaca.py --luz DIR/<id>_luz.png SALIDA.js [calidad_jpg]   -> window.LUZ_SALA[<id>]
+        python empaca.py --luz DIR/<id>_luz.png SALIDA.js [calidad_jpg] [DIR/<id>_vol.npy]   -> window.LUZ_SALA[<id>] (con las sondas si existe el .npy)
 
 Calibración de color: el juego revela cada cuadro (exposición, curva ACES, saturación, gamma 2.2; ver `fin` en js/main.js).
 Una imagen de Cycles ya viene revelada, así que aquí se le aplica el revelado AL REVÉS: al pasar por el juego
@@ -54,7 +54,15 @@ if __name__ == '__main__':
         src, out = sys.argv[2], sys.argv[3]; cal = int(sys.argv[4]) if len(sys.argv) > 4 else 90; ident = os.path.basename(src).replace('_luz.png', ''); meta = json.load(open(src.replace('.png', '.json')))
         im = Image.open(src).convert('RGB').filter(ImageFilter.MedianFilter(3)).filter(ImageFilter.GaussianBlur(.7))      # quita el grano que deja el trazado de rayos; la luz del piso es suave
         q = io.BytesIO(); im.save(q, 'JPEG', quality=cal, optimize=True, subsampling=0); b = q.getvalue(); os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
-        with open(out, 'w') as f: f.write("/* Generado por blender/mesa_hd/empaca.py: luz del piso de la sala, horneada en Cycles (sala_luz.py). Guarda raíz(luz / max). */\n(window.LUZ_SALA=window.LUZ_SALA||{})['" + ident + "']={max:" + str(meta['max']) + ",tex:'data:image/jpeg;base64," + base64.b64encode(b).decode() + "'};\n")
+        # luz de toda la sala (sondas de 6 caras): mosaico, columnas = alturas, filas = caras; guarda raíz(luz / VMAX)
+        fv = sys.argv[5] if len(sys.argv) > 5 else src.replace('_luz.png', '_vol.npy'); vol = ''
+        if os.path.exists(fv):
+            VMAX = 2.; v = np.load(fv).astype(np.float32); mv = json.load(open(fv.replace('.npy', '.json'))); c, ny, nz, nx, _ = v.shape
+            PAD = 2      # cada cuadro del mosaico lleva 2 píxeles de orilla repetida: así la compresión no mezcla un cuadro con el de junto
+            cod = np.pad(np.sqrt(np.clip(v / VMAX, 0, 1)), ((0, 0), (0, 0), (PAD, PAD), (PAD, PAD), (0, 0)), mode='edge'); at = (cod * 255 + .5).astype(np.uint8).transpose(0, 2, 1, 3, 4).reshape(c * (nz + 2 * PAD), ny * (nx + 2 * PAD), 3)
+            bb = io.BytesIO(); Image.fromarray(at).save(bb, 'WEBP', quality=int(os.environ.get('VOL_Q', '92')), method=6); de = np.asarray(Image.open(io.BytesIO(bb.getvalue())).convert('RGB')).astype(int) - at
+            vol = ",vol:{nx:%d,nz:%d,ny:%d,pad:%d,y0:%g,y1:%g,max:%g,img:'data:image/webp;base64,%s'}" % (nx, nz, ny, PAD, mv['y0'], mv['y1'], VMAX, base64.b64encode(bb.getvalue()).decode()); print('volumen', ident, at.shape, 'webp', len(bb.getvalue()), 'error medio %.2f máx %d de 255' % (np.abs(de).mean(), np.abs(de).max()))
+        with open(out, 'w') as f: f.write("/* Generado por blender/mesa_hd/empaca.py: luz de la sala horneada en Cycles (sala_luz.py): tex = piso, vol = sondas de toda la sala. Guardan raíz(luz / max). */\n(window.LUZ_SALA=window.LUZ_SALA||{})['" + ident + "']={max:" + str(meta['max']) + ",tex:'data:image/jpeg;base64," + base64.b64encode(b).decode() + "'" + vol + "};\n")
         print('luz', ident, im.size, 'jpg', len(b)); sys.exit()
     src, out = sys.argv[1], sys.argv[2]
     lado = int(sys.argv[3]) if len(sys.argv) > 3 else 4096; cal = int(sys.argv[4]) if len(sys.argv) > 4 else 90; nom = sys.argv[5] if len(sys.argv) > 5 else 'mesa'

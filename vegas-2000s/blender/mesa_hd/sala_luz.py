@@ -15,6 +15,13 @@ del juego, medido con una rampa de grises).
 
 Uso: blender -b -P sala_luz.py -- --sala DIR/bellagio --out DIR [--res 2048] [--spp 256] [--dev GPU|CPU] [--vista foto.png]
 Sale <id>_luz.png (8 bits: raíz de luz/MAX, sin gestión de color) y <id>_luz.json {max, w, d}.
+
+Con --vol sale además <id>_vol.npy: la luz de toda la sala, no solo del piso. Es una retícula de sondas (una por metro
+y 8 alturas); cada sonda guarda cuánta luz llega por cada una de sus 6 caras (+x, -x, arriba, abajo, +z, -z del juego).
+En el juego, paredes, techo, columnas, muebles y gente leen la sonda de donde están y de la cara hacia la que miran:
+así cada cosa queda alumbrada por las lámparas que tiene cerca y por el rebote del piso, igual que el piso horneado.
+Las sondas que caen dentro de un mueble o una columna no ven la sala: se rellenan con sus vecinas. --solo_vol no
+vuelve a hornear el piso.
 Ejes: juego (x, y, z) -> Blender (x, -z, y).
 """
 import bpy, json, math, os, sys
@@ -22,6 +29,7 @@ import numpy as np
 
 A = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 def arg(k, d=None): return A[A.index('--' + k) + 1] if '--' + k in A else d
+def flag(k): return '--' + k in A
 SALA, OUT, RES, SPP, DEV = arg('sala'), arg('out', '.'), int(arg('res', '2048')), int(arg('spp', '256')), arg('dev', 'CPU')
 W, D, MAXV = 60., 78., 4.            # la sala mide 60 x 78 m; MAXV: luz máxima que se guarda
 E_BRILLO, E_ROTULO, E_LIT = float(arg('e_brillo', '1.')), float(arg('e_rotulo', '.9')), float(arg('e_lit', '.6'))
@@ -157,8 +165,65 @@ t0 = time.time(); relleno(0.); m0 = float(hornea(96, 32)[0].mean()); wr = 0.
 if m0 < NIVEL * .9 and not arg('sin_relleno'):      # sala con pocas lámparas: cuánto relleno hace falta para llegar al nivel
     relleno(100.); m1 = float(hornea(96, 32)[0].mean()) - m0; wr = min(600., 100. * (NIVEL - m0) / max(m1, 1e-4))
 relleno(wr); print('nivel sin relleno %.3f; relleno %d W x %d; %.1f s' % (m0, wr, len(RELLENO), time.time() - t0), flush=True)
-t0 = time.time(); px, rx = hornea(RES, SPP); ry = RES
-print('luz horneada', rx, 'x', ry, round(time.time() - t0, 1), 's; media', px.mean(axis=(0, 1)).round(4), 'máx', float(px.max()), 'p99', float(np.percentile(px, 99)), flush=True)
-cod = np.sqrt(np.clip(px / MAXV, 0, 1)); o8 = bpy.data.images.new('luz8', rx, ry, alpha=False); o8.colorspace_settings.name = 'Non-Color'
-o8.pixels.foreach_set(np.c_[cod.reshape(-1, 3), np.ones(rx * ry, dtype=np.float32)].ravel()); o8.filepath_raw = os.path.join(os.path.abspath(OUT), nombre + '_luz.png'); o8.file_format = 'PNG'; o8.save()
-json.dump({'max': MAXV, 'w': W, 'd': D, 'rx': rx, 'ry': ry, 'relleno': round(wr)}, open(os.path.join(OUT, nombre + '_luz.json'), 'w')); print('listo', nombre, flush=True)
+if not flag('solo_vol'):
+    t0 = time.time(); px, rx = hornea(RES, SPP); ry = RES
+    print('luz horneada', rx, 'x', ry, round(time.time() - t0, 1), 's; media', px.mean(axis=(0, 1)).round(4), 'máx', float(px.max()), 'p99', float(np.percentile(px, 99)), flush=True)
+    cod = np.sqrt(np.clip(px / MAXV, 0, 1)); o8 = bpy.data.images.new('luz8', rx, ry, alpha=False); o8.colorspace_settings.name = 'Non-Color'
+    o8.pixels.foreach_set(np.c_[cod.reshape(-1, 3), np.ones(rx * ry, dtype=np.float32)].ravel()); o8.filepath_raw = os.path.join(os.path.abspath(OUT), nombre + '_luz.png'); o8.file_format = 'PNG'; o8.save()
+    json.dump({'max': MAXV, 'w': W, 'd': D, 'rx': rx, 'ry': ry, 'relleno': round(wr)}, open(os.path.join(OUT, nombre + '_luz.json'), 'w'))
+
+if flag('vol') or flag('solo_vol'):
+    # ---- luz de toda la sala: retícula de sondas con 6 caras ----
+    from mathutils import Vector
+    NX, NZ, NY = int(W), int(D), 8; y0, y1 = .3, meta['H'] - .45; SPV = int(arg('spp_vol', '256'))
+    xs = -W / 2 + (np.arange(NX) + .5) * W / NX; zs = -D / 2 + (np.arange(NZ) + .5) * D / NZ; ys = y0 + np.arange(NY) * (y1 - y0) / (NY - 1)
+    # sondas tapadas: de 14 rayos cortos, si casi todos chocan a menos de 45 cm la sonda está dentro de algo
+    t0 = time.time(); dg = bpy.context.evaluated_depsgraph_get(); R14 = [Vector(v).normalized() for v in [(1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)] + [(a, b, c) for a in (1, -1) for b in (1, -1) for c in (1, -1)]]
+    tapada = np.zeros((NY, NZ, NX), dtype=bool)
+    for j, y in enumerate(ys):
+        for k, z in enumerate(zs):
+            for i, x in enumerate(xs):
+                o = Vector((x, -z, y)); n = 0
+                for r in R14:
+                    if S.ray_cast(dg, o, r, distance=.45)[0]: n += 1
+                tapada[j, k, i] = n >= 9
+    print('sondas: %d x %d x %d, %d tapadas (%.1f %%), %.1f s' % (NX, NY, NZ, tapada.sum(), 100 * tapada.mean(), time.time() - t0), flush=True)
+    # una carita por sonda y por cara, cada una en su píxel: columna = altura, fila = cara
+    RX, RY = NY * NX, 6 * NZ; h = .04
+    DIR = np.array([(1, 0, 0), (-1, 0, 0), (0, 0, 1), (0, 0, -1), (0, -1, 0), (0, 1, 0)], dtype=np.float32)      # caras del juego +x -x +y -y +z -z, en ejes de Blender
+    T1 = np.array([(0, 1, 0), (0, -1, 0), (1, 0, 0), (0, 1, 0), (1, 0, 0), (-1, 0, 0)], dtype=np.float32); T2 = np.cross(DIR, T1)      # T1 x T2 = DIR
+    gs, gj, gk, gi = np.meshgrid(np.arange(6), np.arange(NY), np.arange(NZ), np.arange(NX), indexing='ij'); gs, gj, gk, gi = gs.ravel(), gj.ravel(), gk.ravel(), gi.ravel(); nq = len(gs)
+    cen = np.c_[xs[gi], -zs[gk], ys[gj]].astype(np.float32); t1 = T1[gs] * h; t2 = T2[gs] * h
+    V = np.stack([cen - t1 - t2, cen + t1 - t2, cen + t1 + t2, cen - t1 + t2], axis=1).reshape(-1, 3)
+    pxx = (gj * NX + gi).astype(np.float32); pyy = (gs * NZ + gk).astype(np.float32)
+    UV = np.stack([np.c_[pxx, pyy], np.c_[pxx + 1, pyy], np.c_[pxx + 1, pyy + 1], np.c_[pxx, pyy + 1]], axis=1).reshape(-1, 2) / np.array([RX, RY], dtype=np.float32)
+    me = bpy.data.meshes.new('sondas'); me.vertices.add(nq * 4); me.vertices.foreach_set('co', V.ravel()); me.loops.add(nq * 4); me.loops.foreach_set('vertex_index', np.arange(nq * 4, dtype=np.int32))
+    me.polygons.add(nq); me.polygons.foreach_set('loop_start', np.arange(nq, dtype=np.int32) * 4); me.polygons.foreach_set('loop_total', np.full(nq, 4, dtype=np.int32)); me.update(calc_edges=True)
+    uv = me.uv_layers.new(name='UVMap'); uv.data.foreach_set('uv', UV.astype(np.float32).ravel())
+    ms = liso('m_sonda', (.8, .8, .8)); me.materials.append(ms); SON = bpy.data.objects.new('sondas', me); C.objects.link(SON)
+    SON.visible_camera = SON.visible_diffuse = SON.visible_glossy = SON.visible_transmission = SON.visible_volume_scatter = SON.visible_shadow = False      # las sondas ni tapan ni rebotan luz
+    nt2 = ms.node_tree; n2 = nt2.nodes.new('ShaderNodeTexImage'); nt2.nodes.active = n2; n2.select = True; im = bpy.data.images.new('vol', RX, RY, alpha=False, float_buffer=True); n2.image = im
+    for o in vl.objects: o.select_set(False)
+    SON.select_set(True); vl.objects.active = SON; bk.margin = 0; cy.samples = SPV; cy.use_denoising = False
+    t0 = time.time(); bpy.ops.object.bake(type='DIFFUSE'); a = np.array(im.pixels[:], dtype=np.float32).reshape(RY, RX, 4)[..., :3]
+    vol = a.reshape(6, NZ, NY, NX, 3).transpose(0, 2, 1, 3, 4).copy()      # [cara, altura, z, x]
+    print('sondas horneadas %d x %d, %d muestras, %.1f s; media %s máx %.2f' % (RX, RY, SPV, time.time() - t0, vol.mean(axis=(0, 1, 2, 3)).round(4), float(vol.max())), flush=True)
+    # relleno de las tapadas con el promedio de sus vecinas libres (se repite hasta que no quede ninguna)
+    ok = ~tapada; v = np.where(ok[None, ..., None], vol, 0.)
+    for it in range(12):
+        if ok.all(): break
+        sm = np.zeros_like(v); cn = np.zeros(ok.shape, dtype=np.float32)
+        for ax in (0, 1, 2):
+            for d in (1, -1):
+                o2 = np.roll(ok, d, axis=ax); v2 = np.roll(v, d, axis=ax + 1); sl = [slice(None)] * 3; sl[ax] = 0 if d == 1 else -1; o2[tuple(sl)] = False
+                sm += np.where(o2[None, ..., None], v2, 0.); cn += o2
+        nu = ~ok & (cn > 0); v = np.where(nu[None, ..., None], sm / np.maximum(cn, 1)[None, ..., None], v); ok = ok | nu
+    # suavizado leve entre vecinas del mismo piso (quita el grano del muestreo; la luz de una sonda a la de junto cambia poco)
+    def sua(q, ax):
+        a0 = np.take(q, [0], axis=ax); a1 = np.take(q, [-1], axis=ax); e = np.concatenate([a0, q, a1], axis=ax); n = q.shape[ax]
+        return .25 * np.take(e, range(0, n), axis=ax) + .5 * q + .25 * np.take(e, range(2, n + 2), axis=ax)
+    v = sua(sua(v, 2), 3)
+    np.save(os.path.join(OUT, nombre + '_vol.npy'), np.clip(v, 0, 64).astype(np.float16))
+    json.dump({'nx': NX, 'nz': NZ, 'ny': NY, 'y0': y0, 'y1': round(y1, 3), 'w': W, 'd': D, 'tapadas': int(tapada.sum()), 'relleno': round(wr)}, open(os.path.join(OUT, nombre + '_vol.json'), 'w'))
+    print('volumen listo: media por cara', v.mean(axis=(1, 2, 3, 4)).round(3), flush=True)
+print('listo', nombre, flush=True)

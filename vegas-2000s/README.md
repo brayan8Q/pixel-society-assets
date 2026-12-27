@@ -37,6 +37,11 @@ Parámetros opcionales: `?q=baja|media|alta|ultra` (calidad), `y=2000…2009` (a
    del juego; `blender -b -P blender/mesa_hd/sala_luz.py -- --sala DIR/<casino> --out DIR` la hornea;
    `empaca.py --luz DIR/<casino>_luz.png js/luz/<casino>.js` la empaca. La lista de salas con luz
    horneada está en `LUZ_SALAS` (`js/casino.js`).
+   Con `--vol` (o `--solo_vol` para no rehacer el piso) `sala_luz.py` hornea además la **luz de toda la sala**:
+   una rejilla de 60 x 78 x 8 sondas que guarda cuánta luz llega por cada una de las seis caras
+   (`<casino>_vol.npy`). `empaca.py` la mete en el mismo `js/luz/<casino>.js` y el juego alumbra con ella
+   paredes, techo, columnas, muebles y gente (`volPatch` en `js/core.js`). Hace falta WebGL 2; sin él
+   la sala se ve como antes. Avance: se hornea sala por sala; las que aún no la tienen siguen con la luz anterior.
 
 Las imágenes horneadas salen de Cycles ya reveladas (AgX); `empaca.py` las pasa por la curva inversa
 del revelado del juego para que en pantalla se vean igual que en el render.

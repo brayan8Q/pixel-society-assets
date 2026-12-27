@@ -21,7 +21,7 @@ mat.onBeforeCompile = s => {
     .replace('#include <beginnormal_vertex>', 'vec3 objectNormal=pose(normal,0.);')
     .replace('#include <begin_vertex>', `vec3 q=position;float k=1.;if(aB.z>-.5){int i=int(aB.z+.5);k=i==0?iAcc.x:i==1?iAcc.y:i==2?iAcc.z:iAcc.w;vec3 o=i==0?vec3(0.,.97,0.):i==1?vec3(0.,1.73,0.):i==2?vec3(0.,1.4,-.12):vec3(0.,1.62,0.);q=o+(q-o)*k;}
     vec3 transformed=pose(q,1.);int c=int(aB.y+.5);vPC=c==0?iC1:c==1?(iAcc.x>.05?mix(iC3,iC2,.15):iC2):c==2?iC3:c==3?iC4:c==4?vec3(.02):c==5?iC2:c==8?iC3*vec3(.72,.36,.36):iC1;vPC*=mix(.35,1.,aB.w);vSk=c==2||c==8?1.:c==3?.5:0.;`);
-  s.fragmentShader = 'varying vec3 vPC;varying float vSk;\n' + s.fragmentShader.replace('#include <color_fragment>', 'diffuseColor.rgb*=vPC;').replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=vSk>.75?.48:vSk>.25?.38:.82;').replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=diffuseColor.rgb*emissive;');
+  s.fragmentShader = 'varying vec3 vPC;varying float vSk;\n' + s.fragmentShader.replace('#include <color_fragment>', 'diffuseColor.rgb*=vPC;').replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=vSk>.75?.48:vSk>.25?.38:.82;').replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=diffuseColor.rgb*emissive;'); LV.volPatch(s);
 };
 mat.emissive.setRGB(0, 0, 0);
 const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide });
