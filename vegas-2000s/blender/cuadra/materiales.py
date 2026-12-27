@@ -52,6 +52,7 @@ def materiales():
     liso('agua', (.004, .008, .012), .03, capa=1.)
     liso('goma', (.012, .012, .012), .85)
     liso('torre', (.42, .28, .12), .5, .6, emis=(1., .6, .22), fuerza=.25)
+    liso('torre_baja', (.3, .2, .1), .45, .7, emis=(1., .55, .2), fuerza=.05)
     liso('globo_azul', (.01, .035, .3), .25, emis=(.02, .08, .7), fuerza=1.1)
     luz('tablero_blanco', (1., .93, .82), .7)
     luz('tablero_azul', (.02, .08, .6), 3.)

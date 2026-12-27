@@ -64,6 +64,10 @@ else:
 cielo(None, 1., (.006, .008, .022))
 print('armado', round(time.time() - t0, 1), 's', len(bpy.data.objects), 'objetos', sum(len(o.data.polygons) for o in bpy.data.objects if o.type == 'MESH'), 'caras', flush=True)
 for k in (a[4] if len(a) > 4 else 'ab'):
+    if k not in CAMS: continue                          # p. ej. '-' para no sacar fotos
     p, m, l = CAMS[k]; t1 = time.time(); render(f'{out}_{k}.jpg', camara(p, m, l, 'cam_' + k), W, W * 9 // 16, N, float(a[5]) if len(a) > 5 else 0., gpu=bool(os.environ.get('CUADRA_GPU'))); print('foto', k, round(time.time() - t1), 's', flush=True)
 if len(a) > 6: bpy.ops.wm.save_as_mainfile(filepath=a[6])
+if os.environ.get('CUADRA_GLB'):                         # para llevarla a Unreal: mallas, materiales con sus texturas y luces
+    t1 = time.time(); bpy.ops.export_scene.gltf(filepath=os.environ['CUADRA_GLB'], export_format='GLB', export_apply=True, export_lights=True, export_cameras=False, export_yup=True, export_image_format='JPEG', export_jpeg_quality=85)
+    print('glb', round(os.path.getsize(os.environ['CUADRA_GLB']) / 1e6), 'MB', round(time.time() - t1), 's', flush=True)
 print('FIN', flush=True)

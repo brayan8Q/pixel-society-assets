@@ -40,11 +40,15 @@ def torre(cx, cy, z0=0.):
             ant = None
             for z in zs:
                 c, hw = perfil(z); E = [Vector((cx + sx * (c + ax * hw), cy + sy * (c + ay * hw), z0 + z)) for ax, ay in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
-                for i in range(4): viga(M, E[i], E[(i + 1) % 4], .2)
+                mat = 'torre_baja' if z <= P1 else 'torre'; k = 4 if z <= P1 else (3 if z < P2 * .8 else 2)      # paños de celosía por cara
+                for i in range(4): viga(M, E[i], E[(i + 1) % 4], .2, mat)
                 if ant:
                     for i in range(4):
-                        viga(M, ant[i], E[i], .42); j = (i + 1) % 4
-                        viga(M, ant[i], E[j], .16); viga(M, ant[j], E[i], .16)
+                        viga(M, ant[i], E[i], .42, mat); j = (i + 1) % 4
+                        for q in range(k):
+                            a0 = ant[i].lerp(ant[j], q / k); a1 = ant[i].lerp(ant[j], (q + 1) / k); e0 = E[i].lerp(E[j], q / k); e1 = E[i].lerp(E[j], (q + 1) / k)
+                            viga(M, a0, e1, .13, mat); viga(M, a1, e0, .13, mat)
+                            if q: viga(M, a0, e0, .2, mat)
                 ant = E
     # fuste único de la segunda plataforma a la punta
     zs2 = [P2]
@@ -95,6 +99,7 @@ def torre(cx, cy, z0=0.):
     for sx in (-1, 1):
         for sy in (-1, 1):
             foco(f'torre_pie{sx}{sy}', (cx + sx * (c0 + h0 + 5.), cy + sy * (c0 + h0 + 5.), z0 + 16.), (1., .68, .3), 260000., .5, 'SPOT', (cx + sx * 6., cy + sy * 6., z0 + 60.), 50.)
+            foco(f'torre_base{sx}{sy}', (cx + sx * (c0 + h0 + 3.5), cy + sy * (c0 + h0 + 3.5), z0 + .6), (1., .7, .36), 14000., .3, 'SPOT', (cx + sx * 20., cy + sy * 20., z0 + 22.), 62.)
             foco(f'torre_medio{sx}{sy}', (cx + sx * 11., cy + sy * 11., z0 + P2 + 1.), (1., .7, .32), 120000., .4, 'SPOT', (cx + sx * 1.5, cy + sy * 1.5, z0 + 135.), 28.)
     foco('torre_arco', (cx, cy, z0 + 16.), (1., .66, .28), 60000., 1.)
     return o
