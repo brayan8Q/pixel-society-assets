@@ -1,0 +1,5 @@
+#!/bin/bash
+# ue_py NOMBRE [espera_s] < script.py : manda el script al editor abierto (buzón de init_unreal.py) y muestra lo que imprimió
+n=/project/ue/cmd/$1; cat > $n.tmp0; rm -f $n.out; mv $n.tmp0 $n.py; chmod 644 $n.py
+for i in $(seq 1 ${2:-30}); do [ -f $n.out ] && break; sleep 1; done
+[ -f $n.out ] && cat $n.out || echo "SIN RESPUESTA TODAVIA ($n.out)"
