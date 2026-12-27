@@ -56,6 +56,24 @@ Cámaras (1920×1200; `BugItGo` en cm y grados | campo de visión horizontal):
 | lado | `190 -35 150 -13.32 178.49 0` | 51.28 |
 | maquina.105 | `201 -1025 130 -9.41 -69.59 0` | 87.66 |
 
+## La calle
+
+`exporta_calle.js` abre el juego web sin ventana, construye los 36 lotes del año pedido y saca la avenida completa a un solo GLB con materiales normales de glTF (el color por vértice pasa a una textura paleta; lo que brilla sale con textura de brillo; los focos de marquesina salen como rombos con su parpadeo en uv1 y uv2; palmeras y arbustos llevan material aparte).
+
+```
+node exporta_calle.js calle.glb 2002 noche ruta/three.min.js ruta/GLTFExporter.js
+```
+
+En `calle/` está el resultado del año 2002 de noche, partido en tres para que quepa en el repositorio (2.9 millones de triángulos, 276 materiales, 18,485 focos) y `calle.json` con los faroles:
+
+```
+cat calle/calle.glb.parte* > /project/ue/in/calle.glb && cp calle/calle.json /project/ue/in/
+```
+
+`calle.py` (dentro del editor, `ue_py calle < calle.py`) hace todo por pasos: importa, ajusta materiales (paleta sin promedios, brillo, **viento en palmeras y arbustos**, **focos que parpadean** como en el juego), monta cielo de noche, faroles, exposición y Lumen, y deja una cámara que recorre la avenida del Aladdin al Caesars en 40 s. **Todavía no se ha corrido en Unreal**: en Blender sí se comprobó que el GLB abre y se ve bien.
+
+No salen en el GLB: cielo, cerros, gente, chorros de las fuentes ni destellos (en el juego son sombreadores propios); los autos salen quietos.
+
 ## Lo que NO hay que hacer
 
 - **No usar `take_high_res_screenshot` (`foto.py`, `ue_foto`) en el editor.** Con los materiales ya compilados tumbó la tarjeta tres veces (`VK_ERROR_DEVICE_LOST` en Lumen) en dos tarjetas L40S distintas; una tarjeta caída no se recupera hasta cambiar de computadora. El modo juego con `-dumpmovie` no falla.
