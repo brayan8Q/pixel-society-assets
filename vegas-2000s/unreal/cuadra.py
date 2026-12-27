@@ -9,7 +9,7 @@ import json, math, time, unreal
 
 PASOS = ('importa', 'mats', 'monta')
 SRC, DAT, DEST, NIVEL = '/project/ue/in/cuadra.glb', '/project/ue/in/cuadra.json', '/Game/Vegas/CuadraGLB', '/Game/Vegas/Cuadra'
-EXP = None           # pasos de exposición; None = la misma del render de Blender (viene en el JSON)
+EXP = 2.0          # pasos de exposición (medido: con 1.2, la de Blender, el juego salía oscuro); None = la del JSON
 K_BRILLO = 1.        # multiplica todo lo que brilla
 K_LUZ = 1.           # multiplica todas las luces
 SOMBRA_W = 2000.     # los reflectores que apuntan al piso con al menos estos watts de Blender dan sombra (luminarias de la avenida)
@@ -76,12 +76,12 @@ def monta():
         a = eas.spawn_actor_from_class(clase, p, r); a.set_actor_label(nombre); a.set_editor_property('tags', ['vegas_luz']); return a
     # cielo de noche: luna tenue, atmósfera, luz ambiente capturada del cielo y una bruma que recoge el resplandor de la ciudad
     luna = nace(unreal.DirectionalLight, 'luna', r=unreal.Rotator(roll=0., pitch=-38., yaw=-60.)); c = luna.light_component
-    c.set_mobility(unreal.ComponentMobility.MOVABLE); c.set_intensity(.08); c.set_light_color(unreal.LinearColor(.62, .72, 1., 1.), False)
+    c.set_mobility(unreal.ComponentMobility.MOVABLE); c.set_intensity(.3); c.set_light_color(unreal.LinearColor(.62, .72, 1., 1.), True)
     try: c.set_editor_property('atmosphere_sun_light', True)
     except Exception as e: print('  sin luna de atmósfera', str(e)[:60])
     nace(unreal.SkyAtmosphere, 'atmosfera')
     sk = nace(unreal.SkyLight, 'ambiente'); c = sk.light_component; c.set_mobility(unreal.ComponentMobility.MOVABLE)
-    for k, v in (('real_time_capture', True), ('intensity', 1.2)):
+    for k, v in (('real_time_capture', True), ('intensity', 4.)):
         try: c.set_editor_property(k, v)
         except Exception as e: print('  ambiente sin', k, str(e)[:60])
     fo = nace(unreal.ExponentialHeightFog, 'bruma'); c = fo.component
@@ -95,7 +95,7 @@ def monta():
         rot = unreal.Rotator(roll=0., pitch=math.degrees(math.asin(max(-1., min(1., dz)))), yaw=math.degrees(math.atan2(-dy, dx))) if foco else unreal.Rotator(0, 0, 0)
         a = nace(unreal.SpotLight if foco else unreal.PointLight, 'luz_%d' % n, ue(x, y, z), rot); a.set_folder_path('luces'); c = a.light_component
         c.set_mobility(unreal.ComponentMobility.MOVABLE); c.set_editor_property('intensity_units', unreal.LightUnits.CANDELAS); c.set_intensity(cd)
-        c.set_light_color(unreal.LinearColor(r, g, b, 1.), False); c.set_source_radius(max(2., rad * 100.)); c.set_attenuation_radius(min(30000., max(600., math.sqrt(cd / .15) * 100.)))
+        c.set_light_color(unreal.LinearColor(r, g, b, 1.), True); c.set_source_radius(max(2., rad * 100.)); c.set_attenuation_radius(min(30000., max(600., math.sqrt(cd / .15) * 100.)))
         if foco: c.set_outer_cone_angle(min(80., cono / 2.)); c.set_inner_cone_angle(min(80., cono / 2.) * .5)
         sombra = foco and dz < -.8 and w >= SOMBRA_W; c.set_cast_shadows(sombra); ns += sombra; n += 1
     print('luces', n, '| con sombra', ns)

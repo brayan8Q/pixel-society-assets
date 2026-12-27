@@ -98,3 +98,22 @@ No salen en el GLB: cielo, cerros, gente, chorros de las fuentes ni destellos (e
 - Comparar cuadro contra el render de Blender (cromo, laca, pelo del dealer) y afinar.
 - Trazado de rayos por hardware: apagado. La única vez que se prendió, la tarjeta rentada se desconectó reportando un error de memoria propio; no quedó claro si tuvo relación.
 - Una sala completa de casino y la calle.
+
+## La cuadra Aladdin–Paris (nivel `/Game/Vegas/Cuadra`)
+
+Sale de `../blender/cuadra/arma.py` con `CUADRA_GLB=…/cuadra.glb CUADRA_TEXMAX=1024 CUADRA_SIN_FOTOS=1`: un GLB de 80 MB (699 nodos, 154 materiales, texturas a 1k)
+y un `cuadra.json` con las 380 luces, las cámaras de Blender y la tabla de lo que brilla. Aquí están en `cuadra/` (el GLB partido en dos: `cat cuadra.glb.parte* > /project/ue/in/cuadra.glb`).
+
+1. `ue_py cuadra 600 < cuadra.py` — importa (54 s), ajusta los 30 materiales que brillan y monta cielo, luces y exposición. Imprime una línea `CAM` por cámara.
+2. `caja/tomas_cuadra.sh` — una captura del juego por cámara (unos 25 s cada una), en `/project/ue/out/cuadra/`.
+
+Capturas reales del juego en `cuadra/capturas/` (1920×1200, RTX PRO 6000, Lumen sin trazado de rayos por hardware).
+
+Lo que se aprendió en esa corrida:
+- Ejes: Blender (x, y, z) m → Unreal (x, −y, z) cm; las cámaras cuadran con los renders de Blender.
+- El color de las luces del JSON ya viene lineal: con `set_light_color(…, False)` todo sale naranja quemado; va con `True`.
+- Con la exposición de Blender (1.2) el juego sale oscuro; quedó en 2.0, con luz ambiente 4 y luna 0.3.
+- El `ue_juego.sh` guardado en la caja (`/project/ue/`) es una versión vieja que siempre abre la mesa; `tomas_cuadra.sh` saca su propia copia. Falta reemplazarlo por el de `caja/`.
+
+Pendiente para que se acerque al mockup: la geometría de las fachadas es sencilla y de cerca se nota; la gente es de MakeHuman (se ve de maniquí);
+las 375 luces chicas no dan sombra; la pata de la torre y la fachada de Paris se queman de blanco; el piso no refleja (no se ve mojado ni pulido).
