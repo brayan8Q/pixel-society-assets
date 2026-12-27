@@ -2,7 +2,7 @@
 import sys, os, time, math
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy
-from mathutils import Matrix
+from mathutils import Matrix, Vector
 import base
 from base import Malla, fachada_este, camara, cielo, render, MAT
 from materiales import materiales
@@ -41,7 +41,7 @@ if 'gente' in partes and os.environ.get('CUADRA_GENTE'):
     P = [o for o in dst.objects if o]; rnd = random.Random(4); n = 0
     def pon(x, y, giro):
         global n
-        if any((x - CAMS[k][0][0]) ** 2 + (y - CAMS[k][0][1]) ** 2 < 36. for k in a[4]): return
+        if any((x - CAMS[k][0][0]) ** 2 + (y - CAMS[k][0][1]) ** 2 < 36. for k in a[4] if k in CAMS): return
         o = rnd.choice([q for q in P if q is not pon.ant] or P); pon.ant = o; c = bpy.data.objects.new(f'peaton{n}', o.data); bpy.context.scene.collection.objects.link(c); n += 1
         c.matrix_world = Matrix.Translation((x, y, Z0)) @ Matrix.Rotation(giro, 4, 'Z')
     pon.ant = None; y = -40.
@@ -64,10 +64,28 @@ else:
 cielo(None, 1., (.006, .008, .022))
 print('armado', round(time.time() - t0, 1), 's', len(bpy.data.objects), 'objetos', sum(len(o.data.polygons) for o in bpy.data.objects if o.type == 'MESH'), 'caras', flush=True)
 for k in (a[4] if len(a) > 4 else 'ab'):
-    if k not in CAMS: continue                          # p. ej. '-' para no sacar fotos
+    if k not in CAMS or os.environ.get('CUADRA_SIN_FOTOS'): continue      # solo armar (y exportar), sin sacar fotos
     p, m, l = CAMS[k]; t1 = time.time(); render(f'{out}_{k}.jpg', camara(p, m, l, 'cam_' + k), W, W * 9 // 16, N, float(a[5]) if len(a) > 5 else 0., gpu=bool(os.environ.get('CUADRA_GPU'))); print('foto', k, round(time.time() - t1), 's', flush=True)
 if len(a) > 6: bpy.ops.wm.save_as_mainfile(filepath=a[6])
-if os.environ.get('CUADRA_GLB'):                         # para llevarla a Unreal: mallas, materiales con sus texturas y luces
-    t1 = time.time(); bpy.ops.export_scene.gltf(filepath=os.environ['CUADRA_GLB'], export_format='GLB', export_apply=True, export_lights=True, export_cameras=False, export_yup=True, export_image_format='JPEG', export_jpeg_quality=85)
-    print('glb', round(os.path.getsize(os.environ['CUADRA_GLB']) / 1e6), 'MB', round(time.time() - t1), 's', flush=True)
+if os.environ.get('CUADRA_GLB'):                         # para llevarla a Unreal: mallas y materiales con sus texturas en el GLB; luces y cámaras en un JSON
+    import json
+    t1 = time.time(); G = os.environ['CUADRA_GLB']; L = []
+    for o in bpy.context.view_layer.objects:
+        if o.type != 'LIGHT': continue
+        d = o.data; p = o.matrix_world.translation; e = o.matrix_world.to_3x3() @ Vector((0, 0, -1))
+        L.append([d.type, round(p.x, 2), round(p.y, 2), round(p.z, 2), round(d.color[0], 3), round(d.color[1], 3), round(d.color[2], 3), round(d.energy, 1), round(d.shadow_soft_size, 2),
+                  round(e.x, 3), round(e.y, 3), round(e.z, 3), round(math.degrees(d.spot_size), 1) if d.type == 'SPOT' else 0.])
+    B = {}                                               # lo que brilla: fuerza y color (None si el color viene de una imagen)
+    for m in bpy.data.materials:
+        b = m.node_tree.nodes.get('Principled BSDF') if m.use_nodes and m.users else None
+        if b and b.inputs['Emission Strength'].default_value > 0 and (b.inputs['Emission Color'].is_linked or max(b.inputs['Emission Color'].default_value[:3]) > 0):
+            c = b.inputs['Emission Color']; B[m.name] = [round(b.inputs['Emission Strength'].default_value, 3)] + ([None] * 3 if c.is_linked else [round(v, 4) for v in c.default_value[:3]])
+    json.dump({'brillo': B, 'luces': L, 'camaras': {k: [list(v[0]), list(v[1]), v[2]] for k, v in CAMS.items()}, 'exposicion': float(a[5]) if len(a) > 5 else 0.}, open(os.path.splitext(G)[0] + '.json', 'w'))
+    tm = int(os.environ.get('CUADRA_TEXMAX', '0'))        # tope de tamaño de textura, para que el archivo pese menos
+    for im in bpy.data.images:
+        if tm and max(im.size) > tm: im.scale(max(1, im.size[0] * tm // max(im.size)), max(1, im.size[1] * tm // max(im.size)))
+    for o in bpy.context.view_layer.objects:             # sin luces ni cámaras, ni las palmeras originales guardadas fuera de cuadro
+        o.select_set(o.type not in ('LIGHT', 'CAMERA') and o.matrix_world.translation.y > -500.)
+    bpy.ops.export_scene.gltf(filepath=G, export_format='GLB', use_selection=True, export_apply=True, export_lights=False, export_cameras=False, export_yup=True, export_image_format='JPEG', export_jpeg_quality=int(os.environ.get('CUADRA_JPG', '82')))
+    print('glb', round(os.path.getsize(G) / 1e6), 'MB', len(L), 'luces', round(time.time() - t1), 's', flush=True)
 print('FIN', flush=True)
