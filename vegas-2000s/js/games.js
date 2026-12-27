@@ -117,7 +117,7 @@ const sienta = (room, tb) => { if (ACT || LV.ride) return; const P = LV.player, 
     const gp = HP.clone().sub(off);
     return libreR().then(() => { o.visible = true; son('carta'); K.ve('R', { G: gp.clone().setY(gp.y + .035), F: V3(.78, -.1, .62), N: V3(0, -1, 0), pose: 'pinzaA', d: 270, arco: .03 });
       return K.ve('L', { G: V3(HP.x + .012, Y0 + .012, HP.z - .01), F: V3(-.55, -.14, .8), N: V3(0, -1, 0), pose: 'empuja', d: 270, k: e => { o.position.lerpVectors(BOCA, HP, e); o.rotation.y = lerp(.4, .12, e); } }); })
-      .then(() => K.ve('R', { G: gp, pose: 'pinza', d: 75 })).then(() => { K.lados.L.enCasa = false; K.lados.L.ocio = 1; return lleva(.12); }).then(deja); };
+      .then(() => K.ve('R', { G: gp, pose: 'pinza', d: 75 })).then(() => { /* si la carta va lejos a su derecha suelta el zapato: no se queda con los brazos abiertos */ if (p.x < -.2) zap(false); K.lados.L.enCasa = false; K.lados.L.ocio = 1; return lleva(.12); }).then(deja); };
   /* recoge las cartas: pasa la mano por cada juego, de su izquierda a su derecha, y se las lleva al descarte */
   const tira = s => { for (const o of s.o) mueve(o, DS, 320, { fin: () => quita(o) }); s.o = []; };
   const recoge = L => { L = L.filter(s => s.o.length); if (!L.length) return Promise.resolve(); if (!K) { L.forEach(tira); return T(400); } zap(false); L.sort((a, b) => b.o[0].position.x - a.o[0].position.x); const todas = [], sigue = (e, g) => todas.forEach((o, i) => { o.position.x = lerp(o.position.x, g.x + .02, .34); o.position.z = lerp(o.position.z, g.z + .03, .34); o.position.y = Y0 + .002 + i * .0007; o.rotation.y = lerp(o.rotation.y, .2, .2); });

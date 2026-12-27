@@ -20,6 +20,7 @@ const kit = (ctx, out) => {
     bj: t => { [1046.5, 1318.5, 1568, 2093].forEach((f, i) => tono(t + i * .085, f, .1, .5 + i * .06)); },
     pierde: t => { tono(t, 196, .14, .32, 'sine', .012, 128); },
     silla: t => { ruido(t, 320, 120, .7, .5, .17, .02); },
+    bola: t => { const f = r2(3300, 4100); tono(t, f, .045, .05, 'triangle', .001); ruido(t, 6200, 3600, 1, .16, .014, .001); },
     /* de fondo: la tragamonedas que canta en do mayor y, a veces, monedas cayendo en la charola */
     slot: (t, v = 1) => { const f = ctx.createBiquadFilter(), n = 3 + (R() * 4 | 0), paso = r2(.065, .11); f.type = 'lowpass'; f.frequency.value = 2600; f.connect(out); let k = R() * 3 | 0; for (let i = 0; i < n; i++) { tono(t + i * paso, DO[k % DO.length], .02 * v, paso * 1.8, 'square', .004, 0, f); k += R() < .7 ? 1 : 2; } },
     monedas: (t, v = 1) => { const n = 6 + (R() * 9 | 0); for (let i = 0; i < n; i++) { const u = t + i * r2(.07, .1); tono(u, r2(4300, 6400), .022 * v, .09, 'sine', .001); ruido(u, 7000, 4000, 2, .03 * v, .03, .001); } } };
