@@ -10,5 +10,10 @@ for d in .config .cache .local; do [ -e /home/ue4/$d ] || ln -s /project/ue/home
 ln -sfn /project/ue/UnrealEngine /home/ue4/UnrealEngine
 chown -h ue4:ue4 /home/ue4/UnrealEngine /home/ue4/.config /home/ue4/.cache /home/ue4/.local 2>/dev/null
 chown ue4:ue4 /project/ue /project/ue/cmd /project/ue/out /project/ue/home
-install -m 755 /project/ue/ue_inicia.sh /usr/local/bin/ue_inicia.sh; install -m 755 /project/ue/ue_py /usr/local/bin/ue_py
-echo "LISTO. Para abrir el editor:  deskctl run --vulkan runuser -u ue4 -- /usr/local/bin/ue_inicia.sh"
+for f in ue_inicia.sh ue_sin_ventana.sh ue_py ue_foto manda.sh calienta.sh; do [ -f /project/ue/$f ] && install -m 755 /project/ue/$f /usr/local/bin/$f; done
+(setsid nohup /usr/local/bin/calienta.sh > /root/calienta.log 2>&1 &)      # el disco guardado llega frío: se recorre de una vez, en paralelo
+# el editor abre directo en el nivel de la mesa
+grep -q EditorStartupMap /project/ue/Blank/Config/DefaultEngine.ini || printf '\n[/Script/EngineSettings.GameMapsSettings]\nEditorStartupMap=/Game/Vegas/Mesa.Mesa\n' >> /project/ue/Blank/Config/DefaultEngine.ini
+mkdir -p /project/ue/py; chown -R ue4:ue4 /project/ue/py /project/ue/Blank/Config
+echo "LISTO. Sin ventana (recomendado):  setsid nohup runuser -u ue4 -- /usr/local/bin/ue_sin_ventana.sh &"
+echo "       Con ventana en el escritorio:  deskctl run --vulkan runuser -u ue4 -- /usr/local/bin/ue_inicia.sh"

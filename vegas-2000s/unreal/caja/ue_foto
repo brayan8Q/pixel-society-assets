@@ -1,0 +1,6 @@
+#!/bin/bash
+# ue_foto CAMARA [ancho alto] : toma /project/ue/out/CAMARA.png desde la cámara cam_CAMARA (foto.py) y deja una miniatura en /root/m_CAMARA.jpg
+c=$1; w=${2:-1920}; h=${3:-1200}; o=/project/ue/out/$c.png; rm -f $o
+sed -e "s/cam_tres/cam_$c/; s#/project/ue/out/tres.png#$o#; s/1920, 1200/$w, $h/" /project/ue/py/foto.py | ue_py foto_$c 20 | grep -v "^$" | head -3
+for i in $(seq 1 40); do [ -s $o ] && break; sleep 1; done; sleep 2
+[ -s $o ] && convert $o -resize ${M:-640x400} -quality ${Q:-40} /root/m_$c.jpg && ls -la /root/m_$c.jpg | awk '{print "miniatura", $5}'
