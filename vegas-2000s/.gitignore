@@ -1,2 +1,2 @@
-blender/*.blend1
-blender/fuentes/polyhaven/
+__pycache__/
+*.pyc
