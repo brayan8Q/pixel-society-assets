@@ -67,18 +67,18 @@ const formaMano = suf => { const f = n => ix(n + suf), iH = f('hand'), w = h0[iH
   const sub = []; H.forEach((h, i) => { if (i === iH || sub.includes(h.p)) sub.push(i); });
   const ART = [], TIP = {}, centro = h0[f('middle_01')].clone().add(h0[f('ring_01')]).multiplyScalar(.5), palma = h0[f('index_01')].clone().add(h0[f('ring_01')]).multiplyScalar(.5).addScaledVector(yr, -.04).addScaledVector(zr, -.015);
   DEDOS.forEach((d, kd) => { for (let j = 1; j <= 3; j++) { const i = f(d + '_0' + j), dir = j < 3 ? h0[f(d + '_0' + (j + 1))].clone().sub(h0[i]) : h0[i].clone().sub(h0[f(d + '_02')]); const L = dir.length(); dir.normalize(); if (j === 3) TIP[d] = dir.clone().multiplyScalar(L * .82);
-      const a = { i, eje: V().crossVectors(yr, dir).normalize(), k: kd * 3 + j - 1, ab: 0 }; if (j === 1) a.ab = Math.abs(1.5 - kd) / 1.5 * (a.eje.dot(h0[i].clone().sub(centro)) > 0 ? 1 : -1); ART.push(a); } });
+      const a = { i, eje: V().crossVectors(yr, dir).normalize(), k: kd * 3 + j - 1, ab: 0 }, ant = j === 1 ? h0[i].clone().sub(w).normalize() : h0[i].clone().sub(h0[f(d + '_0' + (j - 1))]).normalize(); /* la mano del modelo ya viene algo curvada en reposo: se descuenta, para que cada postura diga la flexión real de la falange */ a.r0 = j < 3 ? Math.atan2(V().crossVectors(ant, dir).dot(a.eje), ant.dot(dir)) : ART[ART.length - 1].r0 * .7; if (j === 1) a.ab = Math.abs(1.5 - kd) / 1.5 * (a.eje.dot(h0[i].clone().sub(centro)) > 0 ? 1 : -1); ART.push(a); } });
   for (let j = 1; j <= 3; j++) { const i = f('thumb_0' + j), dir = j < 3 ? h0[f('thumb_0' + (j + 1))].clone().sub(h0[i]) : h0[i].clone().sub(h0[f('thumb_02')]); const L = dir.length(); dir.normalize(); if (j === 3) TIP.thumb = dir.clone().multiplyScalar(L * .85);
     ART.push({ i, eje: V().crossVectors(dir, palma.clone().sub(h0[i])).normalize(), k: 12 + j, op: j === 1 }); }
   const sgOp = V().crossVectors(zr, h0[f('thumb_02')].clone().sub(w)).dot(yr) < 0 ? 1 : -1;
-  const giro = (a, P, out) => { if (a.op) { out.setFromAxisAngle(zr, sgOp * P[12]); qa.setFromAxisAngle(a.eje, P[13]); out.multiply(qa); } else { out.setFromAxisAngle(a.eje, P[a.k]); if (a.ab) { qa.setFromAxisAngle(yr, a.ab * (P[16] * .32 - .09)); out.premultiply(qa); } } return out; };
+  const giro = (a, P, out) => { if (a.op) { out.setFromAxisAngle(zr, sgOp * P[12]); qa.setFromAxisAngle(a.eje, P[13]); out.multiply(qa); } else { out.setFromAxisAngle(a.eje, P[a.k] - (a.r0 || 0)); if (a.ab) { qa.setFromAxisAngle(yr, a.ab * (P[16] * .32 - .09)); out.premultiply(qa); } } return out; };
   /* dónde quedan las puntas con una postura, en ejes de la mano (x: de lado, y: dorso, z: hacia los dedos) desde la muñeca */
   const puntas = P => { const q = {}, p = {}, L = {}; q[iH] = Qn(); p[iH] = V(); for (const a of ART) L[a.i] = giro(a, P, Qn());
     for (const i of sub) { if (i === iH) continue; const pa = H[i].p; p[i] = h0[i].clone().sub(h0[pa]).applyQuaternion(q[pa]).add(p[pa]); q[i] = q[pa].clone().multiply(L[i] || Qn()); }
     const t = d => TIP[d].clone().applyQuaternion(q[f(d + '_03')]).add(p[f(d + '_03')]).applyQuaternion(QrI); return { pulgar: t('thumb'), indice: t('index'), medio: t('middle'), anular: t('ring') }; };
   const AG = {}; for (const k in POSE) { const t = puntas(POSE[k]); AG[k] = k.startsWith('pinza') ? t.pulgar.clone().lerp(t.indice.clone().lerp(t.medio, .5), .5) : k.startsWith('fichas') ? t.pulgar.clone().lerp(t.medio, .5).add(V(0, .004, 0)) : k === 'empuja' || k === 'sena' ? t.indice.clone().lerp(t.medio, k === 'sena' ? 0 : .5).add(V(0, -.008, 0)) : k === 'barre' ? t.medio.clone().add(V(0, -.008, -.03)) : V(0, -.022, .08); }
-  return { iH, Qr, QrI, sub, ART, giro, AG }; };
-const FORMA = { L: formaMano('_l'), R: formaMano('_r') };
+  return { iH, Qr, QrI, sub, ART, giro, AG, puntas }; };
+const FORMA = { L: formaMano('_l'), R: formaMano('_r') }; LV.dealerForma = FORMA;
 const creaMano = k => { const F = FORMA[k], P = Float32Array.from(POSE.relax), loc = {}, x = V(), y = V(), z = V(), gl = V(), q = Qn(), qt = Qn(); for (const a of F.ART) loc[a.i] = Qn();
   return { P, q, loc, AG: F.AG, sub: F.sub, dedos() { for (const a of F.ART) F.giro(a, P, loc[a.i]); },
     /* orienta la mano (F: hacia dónde apuntan los dedos, N: hacia dónde mira la palma) y regresa dónde debe quedar la muñeca para que el punto de agarre caiga en G */
