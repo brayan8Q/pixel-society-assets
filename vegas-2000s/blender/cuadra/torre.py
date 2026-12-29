@@ -29,7 +29,8 @@ def perfil(z):
     t = (z - P2) / (H - 5. - P2); return 0., 8.3 * (1 - t) ** 1.9 + 1.5 * (1 - (1 - t) ** 1.9)
 
 
-def torre(cx, cy, z0=0.):
+def torre(cx, cy, z0=0., techo=None, podio=None):
+    """techo = altura del techo del casino que las patas atraviesan (como en el hotel real); podio = (x0, x1) del cuerpo del casino detrás de la fachada."""
     M = Malla(); luces = []
     zs = [0.]
     while zs[-1] < P2 - 2.5: zs.append(min(P2, zs[-1] + 3.2 + zs[-1] * .035))
@@ -93,13 +94,21 @@ def torre(cx, cy, z0=0.):
     # remate: cabina, cupulín y faro
     M.torno([(1.9, 0), (1.9, 2.2), (2.3, 2.3), (1.2, 3.6), (.5, 4.2), (.4, 7.), (.0, 7.4)], cx, cy, 'torre', 12, z0=z0 + H - 8.)
     M.torno([(.0, -.4), (.45, -.2), (.5, .2), (.0, .45)], cx, cy, 'faro', 10, z0=z0 + H)
+    if techo:                                              # brocal de zinc donde cada pata sale del techo, y el cuerpo del casino bajo la torre
+        c, hw = perfil(techo); z = z0 + techo; g = hw + .9
+        for sx in (-1, 1):
+            for sy in (-1, 1):
+                px, py = cx + sx * c, cy + sy * c
+                M.caja(px - g, py - g, z, px + g, py - g + .5, z + .8, 'zinc'); M.caja(px - g, py + g - .5, z, px + g, py + g, z + .8, 'zinc')
+                M.caja(px - g, py - g, z, px - g + .5, py + g, z + .8, 'zinc'); M.caja(px + g - .5, py - g, z, px + g, py + g, z + .8, 'zinc')
+        if podio: M.caja(podio[0], cy - 38., z0, podio[1], cy + 38., z, 'zinc', 'z')
     o = M.obj('torre_eiffel')
     # iluminación dorada: reflectores al pie de cada pata y en las plataformas
-    c0, h0 = perfil(0.)
+    c0, h0 = perfil(0.); zr = techo or 0.; cb, hb = perfil(zr)
     for sx in (-1, 1):
         for sy in (-1, 1):
-            foco(f'torre_pie{sx}{sy}', (cx + sx * (c0 + h0 + 5.), cy + sy * (c0 + h0 + 5.), z0 + 16.), (1., .68, .3), 260000., .5, 'SPOT', (cx + sx * 6., cy + sy * 6., z0 + 60.), 50.)
-            foco(f'torre_base{sx}{sy}', (cx + sx * (c0 + h0 + 3.5), cy + sy * (c0 + h0 + 3.5), z0 + .6), (1., .7, .36), 14000., .3, 'SPOT', (cx + sx * 20., cy + sy * 20., z0 + 22.), 62.)
+            foco(f'torre_pie{sx}{sy}', (cx + sx * (c0 + h0 + 5.), cy + sy * (c0 + h0 + 5.), z0 + max(16., zr + 3.)), (1., .68, .3), 260000., .5, 'SPOT', (cx + sx * 6., cy + sy * 6., z0 + 60.), 50.)
+            foco(f'torre_base{sx}{sy}', (cx + sx * (cb + hb + 3.5), cy + sy * (cb + hb + 3.5), z0 + zr + .6), (1., .7, .36), 14000., .3, 'SPOT', (cx + sx * (cb - 6.), cy + sy * (cb - 6.), z0 + zr + 22.), 62.)
             foco(f'torre_medio{sx}{sy}', (cx + sx * 11., cy + sy * 11., z0 + P2 + 1.), (1., .7, .32), 120000., .4, 'SPOT', (cx + sx * 1.5, cy + sy * 1.5, z0 + 135.), 28.)
-    foco('torre_arco', (cx, cy, z0 + 16.), (1., .66, .28), 60000., 1.)
+    foco('torre_arco', (cx, cy, z0 + max(16., zr + 3.)), (1., .66, .28), 60000., 1.)
     return o

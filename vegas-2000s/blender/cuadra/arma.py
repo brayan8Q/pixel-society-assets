@@ -21,7 +21,7 @@ if 'paris' in partes:
     paris(fachada_este(PX, 320.) @ Matrix.Translation((0, 0, Z0)))
 if 'torre' in partes:
     from torre import torre
-    torre(PX + 25., 320. - 93., Z0)       # las patas del frente bajan a los lados del pabellón de la ópera, casi sobre la plaza
+    torre(PX + 32.5, 320. - 93., Z0, techo=18.55, podio=(PX + 30., PX + 68.))   # como en el hotel real, las patas bajan DENTRO del casino y salen por el techo; ninguna corta la fachada
 if 'letreros' in partes:
     from letreros import globo
     from jardin import anuncio_aladdin
