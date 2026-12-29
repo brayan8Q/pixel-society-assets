@@ -514,7 +514,8 @@ def aladdin(T, semilla=7):
     if not F: torreon(M, 14.5, -.3); ug = puerta_desierto(M, 17.); tiendas(M, 35.5, rotulos)
     if not E: alminar(M, 48.25, .2); uc = entrada_casino(M, 51.); torre_verde(M, 60.5)
     muro_sur(M, 68., 150.)
-    M.caja(0., 22. if F else 6., 0, 150., 112., 12., 'al_durazno', 'z')                                 # el cuerpo del casino entre el frente y el hotel
+    if F and E: M.caja(0., 41.5, 0, 70., 112., 12., 'al_durazno', 'z'); M.caja(0., 13., 0, 9., 41.5, 12., 'al_durazno', 'z'); M.caja(66.5, 10., 0, 150., 112., 12., 'al_durazno', 'z')     # deja libre la sala de juego (salas.py)
+    else: M.caja(0., 6., 0, 150., 112., 12., 'al_durazno', 'z')                                 # el cuerpo del casino entre el frente y el hotel
     for u, d in ((20.6, -5.), (23.1, -7.), (36.6, -5.5), (41.9, -5.5)): poste(M, u, d)      # postes rojo óxido de 14 m: dos frente al arco y dos frente a las tiendas
     objs = [M.obj('aladdin_fachada', T2)]
     if not hay('alhotel'): Hh = Malla(); hotel(Hh); objs.append(Hh.obj('aladdin_hotel', T2))

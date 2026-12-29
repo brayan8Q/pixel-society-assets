@@ -25,6 +25,32 @@ BASE = {'torre': 62.5, 'alhotel': 150., 'alcasino': 33.}                        
 TINTE = {'torre': (.7, 1.4)}                                        # (saturación, luz): beige grisáceo como en las fotos de día, no café
 
 
+# Luz propia de noche: (color, fuerza) multiplica la textura de color. La torre y los hoteles iban bañados de luz dorada; el globo, encendido por dentro.
+BRILLO = {'torre': ((1., .4, .07), .55), 'hotel': ((1., .55, .2), .13), 'alhotel': ((1., .6, .26), .09), 'globo': ((1., .9, .8), .35), 'opera': ((1., .72, .42), .04), 'ala': ((1., .72, .42), .05),
+          'ala_torre': ((1., .72, .42), .05), 'arco': ((1., .72, .42), .1), 'alpuerta': ((1., .74, .46), .1), 'alcasino': ((1., .74, .46), .1), 'alanuncio': ((1., .74, .46), .16)}
+# Reflectores desde el piso de la plaza: (pieza, metros delante del frente, posiciones a lo largo del frente, altura a la que apuntan, watts)
+REFLECTORES = [('opera', 7., (-17., -6., 6., 17.), 17., 3800.), ('ala', 5., (-17., -6., 6., 17.), 9., 1500.), ('ala_torre', 5., (-14., 14.), 9., 1300.),
+               ('alpuerta', 6., (-12., 0., 12.), 13., 2600.), ('alcasino', 6., (-9., 9.), 14., 2600.), ('alanuncio', 6., (-10., 6.), 14., 2600.)]
+
+
+def brillo(m, color, fuerza):
+    nt = m.node_tree; b = nt.nodes.get('Principled BSDF') or next(n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED'); l = b.inputs['Base Color'].links
+    if not l: return
+    x = nt.nodes.new('ShaderNodeMixRGB'); x.blend_type = 'MULTIPLY'; x.inputs[0].default_value = 1.; x.inputs[2].default_value = (*color, 1.)
+    nt.links.new(l[0].from_socket, x.inputs[1]); nt.links.new(x.outputs[0], b.inputs['Emission Color']); b.inputs['Emission Strength'].default_value = fuerza
+
+
+def reflectores(puestas, z0):
+    from base import foco, kelvin; n = 0
+    for nombre, sale, us, alto, w in REFLECTORES:
+        if nombre not in puestas: continue
+        _, _, x, y, z, _ = LUGAR[nombre]
+        for u in us: foco(f'meshy_reflector{n}', Vector((x - sale, y + u, z0 + z + .3)), kelvin(3000), w, .25, 'SPOT', Vector((x + 2., y + u, z0 + z + alto)), 85.); n += 1
+    x, y = LUGAR['arco'][2:4]
+    if 'arco' in puestas: foco('meshy_reflector_arco', Vector((x - 26., y, z0 + .4)), kelvin(3000), 5000., .3, 'SPOT', Vector((x - 9., y, z0 + 18.)), 80.)
+    print('reflectores', n, flush=True)
+
+
 def hay(nombre):
     c = os.environ.get('CUADRA_MESHY'); return bool(c) and os.path.exists(f'{c}/{ARCHIVO.get(nombre, nombre)}_l.glb')
 
@@ -50,6 +76,7 @@ def pieza(ruta, nombre, z0=0.):
     for o in mallas:
         for s in o.material_slots:
             if s.material: s.material.name = 'meshy_' + nombre
+            if s.material and nombre in BRILLO: brillo(s.material, *BRILLO[nombre])
             if nombre in TINTE: tinte(s.material, *TINTE[nombre])
     print('pieza', nombre, [round((hi[i] - lo[i]) * k, 1) for i in range(3)], 'm', sum(len(o.data.polygons) for o in mallas), 'caras', flush=True); return mallas
 
@@ -59,4 +86,10 @@ def piezas(carpeta, z0=0.):
     for n in LUGAR:
         f = f'{carpeta}/{ARCHIVO.get(n, n)}_l.glb'
         if os.path.exists(f): pieza(f, n, z0); r.append(n)
-    return r
+    reflectores(r, z0); return r
+
+
+def para_unreal(z0=0.):
+    """Lo mismo en números, para que unreal/piezas.py coloque cada GLB con la medida que tiene aquí."""
+    return {n: {'archivo': ARCHIVO.get(n, n), 'eje': v[0], 'm': v[1], 'x': v[2], 'y': v[3], 'z': z0 + v[4], 'ancla': v[5], 'base': BASE.get(n), 'giro': math.degrees(GIRO.get(n, 0.)), 'brillo': BRILLO.get(n)}
+            for n, v in LUGAR.items() if hay(n)}

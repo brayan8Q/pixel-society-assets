@@ -23,6 +23,8 @@ MESHY = os.environ.get('CUADRA_MESHY')          # carpeta con las piezas de Mesh
 if MESHY:
     from piezas import piezas
     print('piezas de Meshy', piezas(MESHY, Z0), flush=True)
+    from salas import salas
+    salas(MESHY, Z0)
 if 'torre' in partes and not MESHY:
     from torre import torre
     torre(PX + 25., 320. - 54., Z0, techo=10.)   # centro 30 m al norte del borde norte de la Ópera (paris.TU, paris.TD): las dos patas del frente bajan a la plaza y las de atrás salen por el techo del casino
@@ -56,6 +58,7 @@ CAMS = {'u': ((23.5, 190., 1.7), (38., 232., 10.), 20.), 'y': ((6., 150., 9.), (
 CAMS.update({'u': ((22.5, 172., 1.7), (52., 228., 15.), 20.), 'y': ((4., 150., 9.), (50., 235., 20.), 20.), 'g': ((23.6, 108., 1.68), (38., 164., 27.), 20.),      # Paris: banqueta hacia la Ópera, vista alta y el globo desde el Aladdin
              'o': ((5., 116., 2.), (38., 164., 29.), 22.), 'z': ((-16., 232., 2.5), (50., 236., 24.), 14.), 't': ((-150., 215., 95.), (50., 235., 12.), 40.), 'i': ((6., 84., 2.), (52., 215., 58.), 20.), '1': ((21., 312., 1.7), (42., 288., 9.), 18.), '2': ((21., 220., 1.7), (42., 243., 9.), 18.), '3': ((22., 192., 1.6), (58., 246., 40.), 14.), '5': ((-20., 20., 2.), (55., 230., 78.), 24.)})   # 3 = como la foto c03 (Ópera y torre), 5 = como c05 (torre y globo de lejos)   # globo desde enfrente, frente completo, aérea y torre con globo
 CAMS['4'] = ((-330., 262., 95.), (62., 232., 72.), 42.); CAMS['6'] = ((-330., 262., 95.), (50., 240., 24.), 68.)      # como la foto u4: frente completo de día desde el poniente en alto
+CAMS.update({'P': ((53.4, 212., 1.75), (68., 225., 3.4), 18.), 'M': ((58.6, 206.7, 1.62), (57.3, 208.9, 1.25), 26.), 'Q': ((44.5, 224.5, 1.75), (70., 218., 3.2), 24.), 'R': ((22.5, 118., 1.7), (52., 124., 9.), 20.), 'S': ((53.2, 117., 4.3), (69., 124., 5.), 18.), 'T': ((-24., 98., 1.8), (50., 112., 17.), 22.), '5': ((-330., 100., 95.), (62., 90., 62.), 42.)})     # P y Q: casino del Paris; R, S y T: Aladdin
 if 'gente' in partes and os.environ.get('CUADRA_GENTE'):
     import random
     with bpy.data.libraries.load(os.environ['CUADRA_GENTE']) as (src, dst): dst.objects = [n for n in src.objects if n.startswith('persona')]
@@ -66,6 +69,9 @@ if 'gente' in partes and os.environ.get('CUADRA_GENTE'):
         o = rnd.choice([q for q in P if q is not pon.ant] or P); pon.ant = o; c = bpy.data.objects.new(f'peaton{n}', o.data); bpy.context.scene.collection.objects.link(c); n += 1
         c.matrix_world = Matrix.Translation((x, y, Z0 + z)) @ Matrix.Rotation(giro, 4, 'Z')
     pon.ant = None; y = -40.
+    if MESHY:                                               # gente adentro: casino del Paris y del Aladdin
+        for i in range(34): pon(rnd.uniform(54., 73.), rnd.choice((rnd.uniform(211.3, 213.), rnd.uniform(216.2, 217.), rnd.uniform(227.2, 228.), rnd.uniform(231., 232.2))), rnd.uniform(0, 6.28), .12)
+        for i in range(52): pon(rnd.uniform(53., 79.), rnd.choice((rnd.uniform(86.8, 88.6), rnd.uniform(96.9, 98.6), rnd.uniform(102., 103.6), rnd.uniform(107.6, 111.), rnd.uniform(115.5, 117.5), rnd.uniform(129.4, 131.), rnd.uniform(135.6, 137.5))), rnd.uniform(0, 6.28), 2.54)
     while y < 430.:                                         # banqueta oriente: van y vienen, a veces en pareja o grupo
         k = rnd.choice((1, 1, 2, 2, 3)); norte = rnd.random() < .5; x = rnd.uniform(19.6, 24.6)
         for j in range(k): pon(x + j * rnd.uniform(.55, .75), y + rnd.uniform(-.4, .4), (math.pi if norte else 0.) + rnd.uniform(-.15, .15))
@@ -114,13 +120,16 @@ if os.environ.get('CUADRA_GLB'):                         # para llevarla a Unrea
         b = m.node_tree.nodes.get('Principled BSDF') if m.use_nodes and m.users else None
         if b and b.inputs['Emission Strength'].default_value > 0 and (b.inputs['Emission Color'].is_linked or max(b.inputs['Emission Color'].default_value[:3]) > 0):
             c = b.inputs['Emission Color']; B[m.name] = [round(b.inputs['Emission Strength'].default_value, 3)] + ([None] * 3 if c.is_linked else [round(v, 4) for v in c.default_value[:3]])
-    json.dump({'brillo': B, 'luces': L, 'camaras': {k: [list(v[0]), list(v[1]), v[2]] for k, v in CAMS.items()}, 'exposicion': float(a[5]) if len(a) > 5 else 0.}, open(os.path.splitext(G)[0] + '.json', 'w'))
+    from piezas import para_unreal
+    import salas as S
+    if MESHY: S.exporta_rodillo(os.path.join(os.path.dirname(G), 'rodillo.glb'))
+    json.dump({'piezas': para_unreal(Z0) if MESHY else {}, 'muebles': S.para_unreal() if MESHY else {}, 'brillo': B, 'luces': L, 'camaras': {k: [list(v[0]), list(v[1]), v[2]] for k, v in CAMS.items()}, 'exposicion': float(a[5]) if len(a) > 5 else 0.}, open(os.path.splitext(G)[0] + '.json', 'w'))
     tm = int(os.environ.get('CUADRA_TEXMAX', '0'))        # tope de tamaño de textura, para que el archivo pese menos
     for im in bpy.data.images:
         if tm and max(im.size) > tm: im.scale(max(1, im.size[0] * tm // max(im.size)), max(1, im.size[1] * tm // max(im.size)))
     for o in bpy.context.view_layer.objects:             # sin luces ni cámaras, ni las palmeras originales guardadas fuera de cuadro
         if o is None: continue
-        o.select_set(o.type not in ('LIGHT', 'CAMERA') and o.matrix_world.translation.y > -500.)
+        o.select_set(o.type not in ('LIGHT', 'CAMERA') and o.matrix_world.translation.y > -500. and not o.name.startswith('meshy_'))      # las piezas de Meshy van aparte, completas (unreal/piezas.py)
     bpy.ops.export_scene.gltf(filepath=G, export_format='GLB', use_selection=True, export_apply=True, export_lights=False, export_cameras=False, export_yup=True, export_image_format='JPEG', export_jpeg_quality=int(os.environ.get('CUADRA_JPG', '82')))
     print('glb', round(os.path.getsize(G) / 1e6), 'MB', len(L), 'luces', round(time.time() - t1), 's', flush=True)
 print('FIN', flush=True)

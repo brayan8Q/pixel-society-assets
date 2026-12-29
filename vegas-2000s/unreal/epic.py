@@ -75,7 +75,9 @@ def gente(semilla=4):
         y += rnd.uniform(2.5, 9.)
     y = -40.
     while y < 430.: pon(rnd.uniform(-25.5, -18.5), y, rnd.choice((0., math.pi)) + rnd.uniform(-.2, .2)); y += rnd.uniform(6., 20.)   # banqueta poniente
-    for i in range(14): pon(rnd.uniform(35., 41.), rnd.uniform(119., 131.), rnd.uniform(0, 6.28), 2.4, False)                        # plaza elevada del Aladdin, frente a la torre de entrada
+    for i in range(22): pon(rnd.uniform(54., 73.), rnd.choice((rnd.uniform(211.6, 213.), rnd.uniform(216.2, 217.), rnd.uniform(227.2, 228.), rnd.uniform(231., 231.8))), rnd.uniform(0, 6.28), .12, False)      # adentro: casino del Paris
+    for i in range(34): pon(rnd.uniform(53., 79.), rnd.choice((rnd.uniform(87.2, 88.6), rnd.uniform(96.9, 98.6), rnd.uniform(102., 103.4), rnd.uniform(107.8, 111.), rnd.uniform(115.5, 117.5), rnd.uniform(129.4, 131.), rnd.uniform(135.6, 136.8))), rnd.uniform(0, 6.28), 2.54, False)      # y del Aladdin
+    for i in range(14): pon(rnd.uniform(32., 38.), rnd.uniform(119., 131.), rnd.uniform(0, 6.28), 2.4, False)                        # plaza elevada del Aladdin, frente a la torre de entrada
     print('gente', n, '| fallas', sorted(fallas)[:6])
 
 
