@@ -15,7 +15,7 @@ PX = XF + 14.     # frente del Paris, remetido tras su plaza con la fuente
 Z0 = .15          # la banqueta está 15 cm sobre el asfalto
 if 'aladdin' in partes:
     from aladdin import aladdin
-    aladdin(fachada_este(AX, 150.) @ Matrix.Translation((0, 0, Z0)))
+    PALMAS_AL = aladdin(fachada_este(AX, 150.) @ Matrix.Translation((0, 0, Z0)))[2]     # dónde van las palmeras de la plaza y sus terrazas
 if 'paris' in partes:
     from paris import paris
     paris(fachada_este(PX, 320.) @ Matrix.Translation((0, 0, Z0)))
@@ -25,25 +25,27 @@ if 'torre' in partes:
 if 'letreros' in partes:
     from letreros import globo
     from jardin import anuncio_aladdin
-    globo(XF + 4., 160., Z0); anuncio_aladdin(XF + 2.5, 112., Z0)
+    globo(XF + 4., 160., Z0); anuncio_aladdin(XF + 2.5, 36., Z0)       # el macizo de roca con el anuncio va al sur, pasando la entrada del casino
 if 'palmas' in partes:
     from palmas import palmeras
     D, A = palmeras(XF, Z0)
-    from jardin import jardin_aladdin
-    jardin_aladdin(XF, AX, 1., 149., Z0, D, A, [(6., 10.), (26., 30.), (44., 48.), (62., 88.), (93., 131.), (140., 144.)])
+    from palmas import copia
+    import random as _r; _q = _r.Random(5)
+    for p, e in globals().get('PALMAS_AL', []):               # datileras al pie de la plaza del Aladdin y palmas bajas en sus terrazas
+        if not (18. < p.y < 56. and e > .5): copia((D if e > .5 else A)[_q.randrange(3)], p.x, p.y, p.z, _q.uniform(0, 6.28), e * _q.uniform(.85, 1.1))
 if 'coches' in partes:
     from coches import trafico
     print('coches', trafico(0.), flush=True)
-CAMS = {'u': ((23.5, 190., 1.7), (38., 232., 10.), 20.), 'y': ((6., 150., 9.), (44., 235., 14.), 22.), 'j': ((-9., 50., 2.1), (34., 112., 13.), 24.), 'f': ((23.4, 62., 1.68), (37., 112., 13.), 20.), 'g': ((23.6, 110., 1.68), (38., 200., 17.), 20.), 'k': ((11., 126., 6.5), (40., 196., 15.), 20.), 'e': ((21.5, 150., 1.65), (33., 188., 9.), 22.), 'h': ((7., 96., 6.5), (42., 205., 13.), 20.), 's': ((22., 100., 1.65), (26.5, 82., 3.2), 22.), 'v': ((9., 66., 7.5), (40., 200., 13.), 20.), 'w': ((21., 118., 1.7), (40., 210., 14.), 20.), 'x': ((10.5, 40., 1.4), (30., 120., 8.), 24.), 'p': ((14., 150., 1.7), (40., 235., 12.), 20.), 'q': ((8., 300., 7.5), (40., 230., 9.), 24.), 'r': ((20., 262., 1.7), (36., 270., 4.), 22.), 'm': ((19., 95., 7.5), (38., 215., 12.), 18.), 'a': ((14., 60., 1.7), (30., 85., 7.), 22.), 'b': ((6., 120., 7.5), (30., 60., 9.), 24.), 'c': ((20., 40., 1.7), (27., 30., 4.5), 20.), 'd': ((2., 75., 3.), (30., 75., 11.), 20.)}
+CAMS = {'u': ((23.5, 190., 1.7), (38., 232., 10.), 20.), 'y': ((6., 150., 9.), (44., 235., 14.), 22.), 'j': ((-9., 96., 2.1), (44., 121., 13.), 24.), 'f': ((23.4, 97., 1.68), (42., 122., 12.), 20.), 'n': ((-14., 60., 2.4), (44., 96., 20.), 24.), 'g': ((23.6, 110., 1.68), (38., 200., 17.), 20.), 'k': ((11., 126., 6.5), (40., 196., 15.), 20.), 'e': ((21.5, 150., 1.65), (33., 188., 9.), 22.), 'h': ((7., 96., 6.5), (42., 205., 13.), 20.), 's': ((22., 100., 1.65), (26.5, 82., 3.2), 22.), 'v': ((9., 66., 7.5), (40., 200., 13.), 20.), 'w': ((21., 118., 1.7), (40., 210., 14.), 20.), 'x': ((10.5, 40., 1.4), (30., 120., 8.), 24.), 'p': ((14., 150., 1.7), (40., 235., 12.), 20.), 'q': ((8., 300., 7.5), (40., 230., 9.), 24.), 'r': ((20., 262., 1.7), (36., 270., 4.), 22.), 'm': ((19., 95., 7.5), (38., 215., 12.), 18.), 'a': ((14., 60., 1.7), (30., 85., 7.), 22.), 'b': ((6., 120., 7.5), (30., 60., 9.), 24.), 'c': ((20., 40., 1.7), (27., 30., 4.5), 20.), 'd': ((2., 75., 3.), (30., 75., 11.), 20.)}
 if 'gente' in partes and os.environ.get('CUADRA_GENTE'):
     import random
     with bpy.data.libraries.load(os.environ['CUADRA_GENTE']) as (src, dst): dst.objects = [n for n in src.objects if n.startswith('persona')]
     P = [o for o in dst.objects if o]; rnd = random.Random(4); n = 0
-    def pon(x, y, giro):
+    def pon(x, y, giro, z=0.):
         global n
         if any((x - CAMS[k][0][0]) ** 2 + (y - CAMS[k][0][1]) ** 2 < 36. for k in a[4] if k in CAMS): return
         o = rnd.choice([q for q in P if q is not pon.ant] or P); pon.ant = o; c = bpy.data.objects.new(f'peaton{n}', o.data); bpy.context.scene.collection.objects.link(c); n += 1
-        c.matrix_world = Matrix.Translation((x, y, Z0)) @ Matrix.Rotation(giro, 4, 'Z')
+        c.matrix_world = Matrix.Translation((x, y, Z0 + z)) @ Matrix.Rotation(giro, 4, 'Z')
     pon.ant = None; y = -40.
     while y < 430.:                                         # banqueta oriente: van y vienen, a veces en pareja o grupo
         k = rnd.choice((1, 1, 2, 2, 3)); norte = rnd.random() < .5; x = rnd.uniform(19.6, 24.6)
@@ -51,8 +53,8 @@ if 'gente' in partes and os.environ.get('CUADRA_GENTE'):
         y += rnd.uniform(2.5, 9.)
     for i in range(46):                                     # plaza del Paris y galería del Aladdin
         if i < 26: pon(rnd.uniform(26.5, PX - 2.), rnd.choice((rnd.uniform(172., 220.), rnd.uniform(234., 300.))), rnd.uniform(0, 6.28))
-        elif i < 38: pon(rnd.uniform(AX + .9, AX + 2.8), rnd.uniform(8., 140.), rnd.choice((0., math.pi)) + rnd.uniform(-.3, .3))
-        else: pon(rnd.uniform(27., AX - 4.), rnd.uniform(64., 86.), rnd.uniform(0, 6.28))
+        elif i < 38: pon(rnd.uniform(AX - 6.2, AX - 3.2), rnd.uniform(52., 147.), rnd.choice((0., math.pi)) + rnd.uniform(-.3, .3), 2.4)      # arriba, en la plaza elevada del Aladdin
+        else: pon(rnd.uniform(AX - 6.4, AX - 3.4), rnd.uniform(110., 128.), rnd.uniform(0, 6.28), 2.4)
     y = -40.
     while y < 430.: pon(rnd.uniform(-25.5, -18.5), y, rnd.choice((0., math.pi)) + rnd.uniform(-.2, .2)); y += rnd.uniform(6., 20.)
     print('peatones', n, flush=True)

@@ -101,8 +101,8 @@ No salen en el GLB: cielo, cerros, gente, chorros de las fuentes ni destellos (e
 
 ## La cuadra Aladdin–Paris (nivel `/Game/Vegas/Cuadra`)
 
-Sale de `../blender/cuadra/arma.py` con `CUADRA_GLB=…/cuadra.glb CUADRA_TEXMAX=1024 CUADRA_SIN_FOTOS=1`: un GLB de 80 MB (699 nodos, 154 materiales, texturas a 1k)
-y un `cuadra.json` con las 380 luces, las cámaras de Blender y la tabla de lo que brilla. Aquí están en `cuadra/` (el GLB partido en dos: `cat cuadra.glb.parte* > /project/ue/in/cuadra.glb`).
+Sale de `../blender/cuadra/arma.py` con `CUADRA_GLB=…/cuadra.glb CUADRA_TEXMAX=1024 CUADRA_SIN_FOTOS=1`: un GLB de 79 MB (texturas a 1k)
+y un `cuadra.json` con las 351 luces, las cámaras de Blender y la tabla de lo que brilla. Aquí están en `cuadra/` (el GLB partido en dos: `cat cuadra.glb.parte* > /project/ue/in/cuadra.glb`).
 
 1. `ue_py cuadra 600 < cuadra.py` — importa (54 s), ajusta los 30 materiales que brillan y monta cielo, luces y exposición. Imprime una línea `CAM` por cámara.
 2. `caja/tomas_cuadra.sh` — una captura del juego por cámara (unos 25 s cada una), en `/project/ue/out/cuadra/`.

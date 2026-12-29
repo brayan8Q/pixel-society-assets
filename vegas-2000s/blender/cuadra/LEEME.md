@@ -61,13 +61,40 @@ De Wikimedia Commons, categoría *Exterior of Aladdin* (solo como referencia; no
 - `26th Floor of the new Spa Tower at Bellagio.jpg`: vista aérea. De ahí salen el orden de norte a sur
   (torre y casino del Paris, globo-anuncio, macizo del Aladdin) y las dos caras en ángulo del anuncio.
 
+Segunda vuelta (frente del Aladdin rehecho en `aladdin.py`):
+
+- `CASSINO-ALADIM.JPG`: el frente completo de noche. De ahí sale el orden real de norte a sur: torreón redondo de
+  esquina (arcada crema, piso alto de terracota con celosía de rombos y balcones de balaustre blanco, cúpula baja
+  crema con cenefa turquesa), la torre almenada de entrada al centro comercial con su arco apuntado gigante,
+  tiendas bajas con paños en arco, un alminar delgado, la entrada del casino sobre basamento de piedra café con
+  marquesina en arco y pantalla encima, una torre cuadrada con celosía y cúpula verde pálido, y al sur el macizo
+  de roca con «ALADDIN» en rojo. Atrás, la torre del hotel: losa crema con franjas de vidrio azul oscuro y un
+  cilindro al frente. El modelo anterior tenía el anuncio al norte y la entrada al centro: estaba al revés.
+- `Desert Passage (2141561504).jpg` (2003, de día): la torre de entrada de cerca. De ahí salen el estuco durazno,
+  el friso geométrico con el nombre en letras de bronce oscuro, el rótulo sobre las puertas, y sobre todo la
+  **plaza elevada**: se sube por escalinatas con pasamanos, entre terrazas de jardineras con flores rosas y rojas
+  y pilastras rematadas con esferas blancas. Las datileras están al pie, sobre la banqueta.
+- Video «Las Vegas 2002» (grabado el 27 de enero de 2002) y «Las Vegas Strip (2002 Night-time Sightseeing
+  Views)»: el globo del Paris es azul profundo con la red en neón amarillo, banda roja y dorada, y «Paris» en
+  manuscrita de neón blanco; la torre se ve dorada, perfilada con hileras de focos.
+- `Paris hotel Vegas.jpg` y `Strip Vegas 5.jpg`: frente del Paris (ópera con columnas pareadas y cúpulas verdes)
+  y globo junto a la torre, de noche.
+
+Por texto (Wikipedia, «Paris Las Vegas» y «Planet Hollywood Las Vegas»): el Aladdin nuevo abrió el 18 de agosto
+de 2000 con el piso de casino elevado y una entrada desde el Strip «poco invitante», por escaleras; el Paris abrió
+el 1 de septiembre de 1999; tres patas de su torre bajan dentro del casino y la cuarta queda afuera, sobre el
+Strip (al principio era la taquilla del mirador); el globo-anuncio mide 75 pies de diámetro.
+
 Medidas confirmadas por texto: torre de 540 pies (165 m, media escala) y arco de triunfo a dos tercios.
 
-Lo que es interpretación propia, no dato: la galería de tiendas con puerta abierta a lo largo del frente (el
-centro comercial real estaba adentro), el número de arcos y los rótulos de las tiendas, y el cartel de la pantalla.
+Lo que es interpretación propia, no dato: las medidas exactas de cada cuerpo del frente (sacadas a ojo de las
+fotos, con las personas y los coches como escala), la galería de arcos del tramo sur, los rótulos de las tiendas
+(nombres genéricos, sin marcas) y el cartel de las pantallas.
 
 ## Pendiente
 
-- Seguir cotejando con más fotos fechadas 2000–2005 (el archivo limita las descargas); falta sobre todo el Paris de noche.
+- La cuarta pata de la torre del Paris: falta saber cuál es la que queda afuera y rehacer ese pie como taquilla.
+- Perfilar la torre con hileras de focos dorados como en el video de 2002.
+- Fotos fechadas del tramo sur del Aladdin (entre la torre de cúpula verde y el macizo del anuncio).
 - Interiores de las tiendas con más detalle y la entrada al casino.
 - Pasarla a Unreal con sus texturas (hoy solo se ha visto en Cycles).

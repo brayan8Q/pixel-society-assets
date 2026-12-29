@@ -51,11 +51,14 @@ def globo(x, y, z0=0.):
         return 0.
     # gajos de neón (meridianos) y aros
     for k in range(24):
-        a = 2 * math.pi * k / 24; mat = 'neon_blanco' if k % 2 == 0 else 'neon_ambar'; ant = None
+        a = 2 * math.pi * k / 24; mat = 'neon_amarillo'; ant = None                      # la red del globo es de neón amarillo (fotos y video de 2002)
         for r, z in P[:-1]:
             p = (x + (r + .08) * math.cos(a), y + (r + .08) * math.sin(a), z0 + ZB + z)
-            if ant: viga(M, ant, p, .07, mat)
+            if ant: viga(M, ant, p, .045, mat)
             ant = p
+    for z in (7.4, 12.6, 14.4, 17.2):                                                # paralelos de la red y los dos filos de la banda roja y dorada
+        r = radio(z) + .1; M.torno([(r, z - .06), (r + .1, z), (r, z + .06)], x, y, 'neon_amarillo', 48, z0=z0 + ZB)
+    rb = [(radio(12.7 + i * .17) + .03, 12.7 + i * .17) for i in range(11)]; M.torno(rb, x, y, 'banda_roja', 48, z0=z0 + ZB)
     pts = []
     for z, mat, paso in ((0., 'oro', .2), (5.2, 'oro', .25), (10.3, 'oro', .28), (15.2, 'oro', .3)):
         r = radio(z) + .12; M.torno([(r, z - .22), (r + .16, z - .12), (r + .16, z + .12), (r, z + .22)], x, y, 'oro', 48, z0=z0 + ZB)
