@@ -112,10 +112,6 @@ if os.environ.get('CUADRA_GLB'):                         # para llevarla a Unrea
     tm = int(os.environ.get('CUADRA_TEXMAX', '0'))        # tope de tamaño de textura, para que el archivo pese menos
     for im in bpy.data.images:
         if tm and max(im.size) > tm: im.scale(max(1, im.size[0] * tm // max(im.size)), max(1, im.size[1] * tm // max(im.size)))
-    import bmesh                                          # las caras de más de 4 lados (paños con arcos) se parten aquí: el exportador las abre en abanico y los cóncavos salen rotos en Unreal
-    for me in bpy.data.meshes:
-        if not me.users or not any(len(p.vertices) > 4 for p in me.polygons): continue
-        bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4], quad_method='BEAUTY', ngon_method='BEAUTY'); bm.to_mesh(me); bm.free()
     for o in bpy.context.view_layer.objects:             # sin luces ni cámaras, ni las palmeras originales guardadas fuera de cuadro
         if o is None: continue
         o.select_set(o.type not in ('LIGHT', 'CAMERA') and o.matrix_world.translation.y > -500.)
