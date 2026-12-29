@@ -3,9 +3,8 @@
 # Sin Nanite: en este equipo (Vulkan) se dibujaba su malla de respaldo, muy reducida, y las fachadas salían torcidas.
 import json, os, time, unreal
 
-SRC, DAT, DEST, NIVEL = '/project/ue/in/piezas', '/project/ue/in/cuadra.json', '/Game/Vegas/Piezas', '/Game/Vegas/Cuadra'
+SRC, DAT, DEST, NIVEL = '/project/ue/in/piezas', '/project/ue/in/cuadra.json', '/Game/Vegas/Piezas', '/Game/Vegas/Cuadra3'
 SOLO = []            # nombres de archivo por importar; vacío = los que falten
-K_BRILLO = 1.
 
 MEL = unreal.MaterialEditingLibrary; EAL = unreal.EditorAssetLibrary
 eas = unreal.get_editor_subsystem(unreal.EditorActorSubsystem); les = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem); sms = unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem)
@@ -54,13 +53,14 @@ def coloca(nombre, v):
     if v['brillo'] and nombre == v['archivo']: brilla(v['archivo'], *v['brillo'])
 
 
+# Luz propia (valor lineal, plano: en el material del importador la textura de emisión no modula). Con más que esto se lava el color horneado.
+RELLENO = {'torre': (.006, .0026, .0004), 'opera': (.004, .003, .0018), 'ala': (.004, .003, .0018), 'arco': (.005, .0036, .002), 'globo': (.012, .011, .01), 'hotel': (.008, .0045, .0018), 'alpuerta': (.004, .003, .0018), 'alcasino': (.004, .003, .0018), 'alanuncio': (.004, .003, .0018),
+           'alhotel': (.008, .0048, .002), 'calle': (.001, .0008, .0006), 'gustav': (.001, .0008, .0006), 'slot1': (.0025, .0025, .0025), 'calle_al': (.002, .0017, .0013), 'columna_al': (.001, .0008, .0006), 'rocnest': (.004, .0033, .0022), 'tapete': (.003, .0027, .0022), 'candil': (.02, .016, .011)}
+
+
 def brilla(archivo, c, w):
-    if True:
-        for mi in de(f'{DEST}/{archivo}', 'MaterialInstanceConstant'):
-            tx = [q.parameter_value for q in mi.texture_parameter_values if str(q.parameter_info.name) == 'BaseColorTexture']
-            if not tx: print('  sin textura de color', mi.get_name(), [str(q.parameter_info.name) for q in mi.texture_parameter_values]); continue
-            MEL.set_material_instance_texture_parameter_value(mi, 'EmissiveTexture', tx[0]); MEL.set_material_instance_vector_parameter_value(mi, 'EmissiveFactor', unreal.LinearColor(*c, 1.))
-            MEL.set_material_instance_scalar_parameter_value(mi, 'EmissiveStrength', w * K_BRILLO); MEL.update_material_instance(mi)
+    for mi in de(f'{DEST}/{archivo}', 'MaterialInstanceConstant'):
+        MEL.set_material_instance_vector_parameter_value(mi, 'EmissiveFactor', unreal.LinearColor(*RELLENO.get(archivo, (0., 0., 0.)), 1.)); MEL.set_material_instance_scalar_parameter_value(mi, 'EmissiveStrength', 1.); MEL.update_material_instance(mi)
 
 
 def caja(M):

@@ -99,13 +99,23 @@ No salen en el GLB: cielo, cerros, gente, chorros de las fuentes ni destellos (e
 - Trazado de rayos por hardware: apagado. La única vez que se prendió, la tarjeta rentada se desconectó reportando un error de memoria propio; no quedó claro si tuvo relación.
 - Una sala completa de casino y la calle.
 
-## La cuadra Aladdin–Paris (nivel `/Game/Vegas/Cuadra`)
+## La cuadra Aladdin–Paris (nivel `/Game/Vegas/Cuadra3`)
 
 Sale de `../blender/cuadra/arma.py` con `CUADRA_GLB=…/cuadra.glb CUADRA_TEXMAX=1024 CUADRA_SIN_FOTOS=1`: un GLB de 79 MB (texturas a 1k)
 y un `cuadra.json` con las 351 luces, las cámaras de Blender y la tabla de lo que brilla. Aquí están en `cuadra/` (el GLB partido en dos: `cat cuadra.glb.parte* > /project/ue/in/cuadra.glb`).
 
 1. `ue_py cuadra 600 < cuadra.py` — importa (54 s), ajusta los 30 materiales que brillan y monta cielo, luces y exposición. Imprime una línea `CAM` por cámara.
 2. `caja/tomas_cuadra.sh` — una captura del juego por cámara (unos 25 s cada una), en `/project/ue/out/cuadra/`.
+
+3. `ue_py piezas 1500 < piezas.py` — edificios horneados (`caja/hornea.py`), muebles y las 136 maquinitas jugables; `ue_py epic 900 < epic.py` — 113 coches y 258 personas (la primera vez tarda unos 11 min preparando los personajes).
+4. `ue_py paseo_paris 60 < paseo_paris.py` y `caja/graba_paseo.sh` — video de 27 s de la banqueta a las maquinitas del Paris (870 cuadros, unos 6 min).
+
+Aprendido con las piezas horneadas (capturas `horneado_*.jpg`):
+- La luz propia de los materiales importados sale plana (la textura no la modula) y lava el color horneado: va casi en cero (`RELLENO` en `piezas.py`) y alumbran los focos.
+- Nanite también tuerce la cuadra importada (postes, puertas): `cuadra.py` ya lo quita.
+- El nivel viejo `/Game/Vegas/Cuadra` se queda atorado al abrirse en el editor; por eso ahora es `Cuadra3`.
+- La compilación del módulo fallaba con código 245 usando el repartidor UBA; pasó al volver a correrla con `bAllowUBAExecutor` y `bAllowUBALocalExecutor` en false en BuildConfiguration.xml.
+- `BugItGo` no mueve la cámara si el punto choca con algo: para fotos de adentro, usar una cámara de cine en una secuencia.
 
 Capturas reales del juego en `cuadra/capturas/` (1920×1200, RTX PRO 6000, Lumen sin trazado de rayos por hardware).
 

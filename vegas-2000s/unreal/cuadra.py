@@ -8,7 +8,7 @@
 import json, math, time, unreal
 
 PASOS = ('importa', 'mats', 'monta')
-SRC, DAT, DEST, NIVEL = '/project/ue/in/cuadra.glb', '/project/ue/in/cuadra.json', '/Game/Vegas/CuadraV2', '/Game/Vegas/Cuadra'
+SRC, DAT, DEST, NIVEL = '/project/ue/in/cuadra.glb', '/project/ue/in/cuadra.json', '/Game/Vegas/CuadraV2', '/Game/Vegas/Cuadra3'
 EXP = 2.0          # pasos de exposición (medido: con 1.2, la de Blender, el juego salía oscuro); None = la del JSON
 K_BRILLO = 1.        # multiplica todo lo que brilla
 K_LUZ = 1.           # multiplica todas las luces
@@ -47,6 +47,11 @@ def importa():
         if a.get_path_name() not in antes:
             tags = list(a.tags); tags.append('vegas_glb'); a.set_editor_property('tags', tags); n += 1
     print('actores nuevos', n, '| mallas', len(de_clase('StaticMesh')), '| materiales', len(de_clase('MaterialInstanceConstant')), '| texturas', len(de_clase('Texture2D')))
+    # sin Nanite: en esta caja (Vulkan) se dibuja la malla de respaldo y postes, puertas y barandales salen torcidos
+    sms = unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem)
+    for m in de_clase('StaticMesh'):
+        q = m.get_editor_property('nanite_settings')
+        if q.enabled: q.enabled = False; sms.set_nanite_settings(m, q, True)
     print('guarda', les.save_current_level(), EAL.save_directory('/Game/Vegas', only_if_is_dirty=True, recursive=True))
 
 
@@ -92,12 +97,17 @@ def monta():
     n = ns = 0
     for tipo, x, y, z, r, g, b, w, rad, dx, dy, dz, cono in J['luces']:
         cd = w / (4 * math.pi) * K_LUZ; foco = tipo == 'SPOT'
+        if not foco and z > 7.9 and 55 < x < 74: cd *= 2.6                             # las salas de adentro: con la luz de Blender tal cual salían apagadas
         rot = unreal.Rotator(roll=0., pitch=math.degrees(math.asin(max(-1., min(1., dz)))), yaw=math.degrees(math.atan2(-dy, dx))) if foco else unreal.Rotator(0, 0, 0)
         a = nace(unreal.SpotLight if foco else unreal.PointLight, 'luz_%d' % n, ue(x, y, z), rot); a.set_folder_path('luces'); c = a.light_component
         c.set_mobility(unreal.ComponentMobility.MOVABLE); c.set_editor_property('intensity_units', unreal.LightUnits.CANDELAS); c.set_intensity(cd)
         c.set_light_color(unreal.LinearColor(r, g, b, 1.), True); c.set_source_radius(max(2., rad * 100.)); c.set_attenuation_radius(min(30000., max(600., math.sqrt(cd / .15) * 100.)))
         if foco: c.set_outer_cone_angle(min(80., cono / 2.)); c.set_inner_cone_angle(min(80., cono / 2.) * .5)
         sombra = foco and dz < -.8 and w >= SOMBRA_W; c.set_cast_shadows(sombra); ns += sombra; n += 1
+    for i, (x, y) in enumerate(((58., 256.), (58., 284.), (112., 256.), (112., 284.))):       # reflectores ámbar de la torre, desde abajo
+        d = (86. - x, -(270. - y), 78.); a = nace(unreal.SpotLight, 'torre_foco_%d' % i, ue(x, y, .6), unreal.Rotator(roll=0., pitch=math.degrees(math.atan2(d[2], math.hypot(d[0], d[1]))), yaw=math.degrees(math.atan2(d[1], d[0])))); c = a.light_component
+        c.set_mobility(unreal.ComponentMobility.MOVABLE); c.set_editor_property('intensity_units', unreal.LightUnits.CANDELAS); c.set_intensity(4840. * K_LUZ); c.set_light_color(unreal.LinearColor(1., .5, .16, 1.), True)
+        c.set_attenuation_radius(25000.); c.set_outer_cone_angle(34.); c.set_inner_cone_angle(16.); c.set_cast_shadows(False)
     print('luces', n, '| con sombra', ns)
     v = nace(unreal.PostProcessVolume, 'imagen'); v.set_editor_property('unbound', True); s = v.settings
     def pon(**kw):
