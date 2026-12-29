@@ -8,7 +8,7 @@ Marco de fachada: u = metros hacia el sur desde el extremo norte, d = fondo (neg
 La cuadra del modelo mide 170 m y la real más de 250: las piezas guardan su orden y sus alturas, pero la Ópera y el ala
 norte van comprimidas a lo largo (interpretación obligada por el tamaño de la torre, que sí va a escala).
 """
-import math, random
+import math, os, random
 from mathutils import Matrix
 from base import Malla, columna, texto, foco, kelvin
 from torre import perfil
@@ -412,7 +412,8 @@ def acceso(M, u0, u1, d0, d1, luces, T):
     for i in range(n):
         y = e + (f - e) * (i + .5) / n; M.torno([(.12, .66), (.2, 1.6), (.5, 2.3), (.75, 1.4), (.9, .68)], c, y, 'chorro', 10)
         if i % 2 == 0: luces.append(((T @ Matrix.Translation((c, y + 1.6, .9))).translation, (.8, 1., .95), 260., .1))
-    for u in (u0 - 1.3, u1 + .5): M.caja(u, d0 + 3., 0, u + .8, d1 - 4., .85, 'seto', 'z')
+    if not os.environ.get('CUADRA_MESHY'):
+        for u in (u0 - 1.3, u1 + .5): M.caja(u, d0 + 3., 0, u + .8, d1 - 4., .85, 'seto', 'z')
 
 
 def hotel(M, u0, u1, d0, d1, rnd, pisos=33, hp=3., zb=10.):
@@ -455,33 +456,40 @@ def hotel(M, u0, u1, d0, d1, rnd, pisos=33, hp=3., zb=10.):
 # ---------------------------------------------------------------- conjunto
 def paris(T, semilla=11):
     """Arma el frente del Paris. T = marco de fachada (d = 0 es la línea de la plaza, 14 m detrás de la banqueta)."""
+    solo = bool(os.environ.get('CUADRA_MESHY'))          # con las piezas de Meshy no se arman aquí la ópera, su fuente, el arco ni el hotel
     rnd = random.Random(semilla); M = Malla(); luces = []
     # 1. extremo norte: pabellón tipo Louvre y ala con el café
     # (en la foto el pabellón llega a ~34 m y el ala a ~24: se arman a su medida de antes y se escalan 1.25 desde u=18, d=2;
     #  quedan pabellón u -20…-2 (18 m) y ala u -2…18, 5 m libres antes de la pata noroeste)
-    S = Matrix.Translation((18., 2., 0.)) @ Matrix.Scale(1.25, 4) @ Matrix.Translation((-18., -2., 0.)); T2 = T @ S; L = Malla()
-    pabellon_louvre(L, -12.4, 2., 0., luces, T2, rnd, fondo=14.)
-    ala_francesa(L, 2., 4, luces, T2, rnd, bw=4., cafe=False, d=2.)
-    L.f = [(i, 'pa_vidrio_verde' if m in ('vidrio', 'vidrio_oscuro') else m, sv) for i, m, sv in L.f]      # vidrio verde-azulado
-    M.une(L, S)
-    for x in (1., 6., 11., 16.): luces.append(((T @ Matrix.Translation((x, -8., .25))).translation, kelvin(3600), 1300., .12, (T @ Matrix.Translation((x, 2.2, 14.))).translation, 60.))
-    cafe_toldo(M, -1., 17.5, 1.9, -6.6, luces, T, rnd)
+    if not solo:
+        S = Matrix.Translation((18., 2., 0.)) @ Matrix.Scale(1.25, 4) @ Matrix.Translation((-18., -2., 0.)); T2 = T @ S; L = Malla()
+        pabellon_louvre(L, -12.4, 2., 0., luces, T2, rnd, fondo=14.)
+        ala_francesa(L, 2., 4, luces, T2, rnd, bw=4., cafe=False, d=2.)
+        L.f = [(i, 'pa_vidrio_verde' if m in ('vidrio', 'vidrio_oscuro') else m, sv) for i, m, sv in L.f]      # vidrio verde-azulado
+        M.une(L, S)
+        for x in (1., 6., 11., 16.): luces.append(((T @ Matrix.Translation((x, -8., .25))).translation, kelvin(3600), 1300., .12, (T @ Matrix.Translation((x, 2.2, 14.))).translation, 60.))
+        cafe_toldo(M, -1., 17.5, 1.9, -6.6, luces, T, rnd)
     # 2. bajo la torre: cuerpo bajo entre las patas del frente y, detrás de ellas, el casino (las patas de atrás salen por su techo)
-    cuerpo_bajo(M, 41., 67., 5., 9., luces, T)
-    for a, b in ((17., 41.), (67., OU)):
-        n = 4 if a < 20. else 3; cs = [a + (b - a) * (i + .5) / n for i in range(n)]
-        M.panel_arco(a, b, 0, 10., 14., .4, P, [(c, 3., 0, 4.2, 'medio') for c in cs], P, 16); cornisa(M, a, b, 9.4, 14., .5, .6)
-        for c in cs: M.arquivolta(c, 3., 0, 4.2, 'medio', 14., P, .28, .1, 16); M.rect(c - 1.5, c + 1.5, 0, 5.8, 14.4, 'vidrio_oscuro')
-    M.caja(17., 14., 0, OU, 84., 10., P, 'yzZ'); M.cara([(17., 14., 10.), (OU, 14., 10.), (OU, 84., 10.), (17., 84., 10.)], 'pa_techo', (0, 0, 1))
-    pabellon_verde(M, 70.5, 86., -7.5, 9.5, luces, T)
+    if not solo:
+        cuerpo_bajo(M, 41., 67., 5., 9., luces, T)
+        for a, b in ((17., 41.), (67., OU)):
+            n = 4 if a < 20. else 3; cs = [a + (b - a) * (i + .5) / n for i in range(n)]
+            M.panel_arco(a, b, 0, 10., 14., .4, P, [(c, 3., 0, 4.2, 'medio') for c in cs], P, 16); cornisa(M, a, b, 9.4, 14., .5, .6)
+            for c in cs: M.arquivolta(c, 3., 0, 4.2, 'medio', 14., P, .28, .1, 16); M.rect(c - 1.5, c + 1.5, 0, 5.8, 14.4, 'vidrio_oscuro')
+    # dv                                                       # con las piezas de Meshy la caja del casino empieza detrás del ala que va bajo la torre
+    if solo:                                                                        # cuerpo del casino: su techo recibe tres patas de la torre
+        M.caja(-13., 16., 0, 29., 106., 13., P, 'z'); M.caja(29., 38., 0, 73., 106., 13., P, 'z'); M.caja(73., 42., 0, 123., 106., 13., P, 'z')
+        for a, b, c in ((-13., 29., 16.), (29., 73., 38.), (73., 123., 42.)): M.cara([(a, c, 13.), (b, c, 13.), (b, 106., 13.), (a, 106., 13.)], 'pa_techo', (0, 0, 1))
+    else: M.caja(17., 14., 0, OU, 84., 10., P, 'yzZ'); M.cara([(17., 14., 10.), (OU, 14., 10.), (OU, 84., 10.), (17., 84., 10.)], 'pa_techo', (0, 0, 1))
+    if not solo: pabellon_verde(M, 70.5, 86., -7.5, 9.5, luces, T)
     # 3. la Ópera, con la fuente corrida al norte de su eje, faroles y arbolitos
-    cen, dc = opera(M, OU, OW, OD, luces, T, rnd); u1 = OU + OW; co = OU + OW / 2
-    fuente(M, co - 7., -3.5, luces, T)
+    cen, dc = ([], 0.) if solo else opera(M, OU, OW, OD, luces, T, rnd); u1 = OU + OW; co = OU + OW / 2
+    if not solo: fuente(M, co - 7., -3.5, luces, T)
     est = []
     for letra, c in zip('PARIS', cen):                                              # estandartes azules entre las columnas de la logia
         M.caja(c - .62, dc - .36, 8.6, c + .62, dc - .32, 14.2, 'estandarte'); M.caja(c - .7, dc - .4, 14.2, c + .7, dc - .28, 14.3, 'oro_viejo'); est.append((letra, c))
-    for c in (co + 1.5, co + 7., co + 12.5, co + 18.): arbolito(M, c, OD - 3.2, rnd)
-    for c in (OU - 16., 91.5): arbolito(M, c, -9.5, rnd)
+    for c in () if solo else (co + 1.5, co + 7., co + 12.5, co + 18.): arbolito(M, c, OD - 3.2, rnd)
+    for c in () if solo else (OU - 16., 91.5): arbolito(M, c, -9.5, rnd)
     u = 6.
     while u < u1 + 1.:                                                              # faroles al borde de la plaza
         farol(M, u, -12.6, luces, T); u += 10.
@@ -492,16 +500,16 @@ def paris(T, semilla=11):
     acceso(M, 133., 153., -14., 24., luces, T)
     M.caja(131., 14., 0, 169.5, 46., .03, 'asfalto', 'z')                           # rotonda de coches: arroyo alrededor de la isleta del arco
     M.torno([(0., .2), (1., .2), (1., 0.)], 146., 38., 'concreto', 40, ex=19., ey=10.5); M.torno([(0., .22), (.96, .22)], 146., 38., 'pa_cupula', 40, ex=19., ey=10.5)
-    arco_triunfo(M, 146., 38., luces, T)
-    M.caja(OU, 46., 0, 170., 84., 12., P, 'zZ'); M.cara([(OU, 46., 12.), (170., 46., 12.), (170., 84., 12.), (OU, 84., 12.)], 'pa_techo', (0, 0, 1)); cornisa(M, u1, 170., 11.4, 46., .5, .6)
+    if not solo: arco_triunfo(M, 146., 38., luces, T)
+    if not solo: M.caja(OU, 46., 0, 170., 84., 12., P, 'zZ'); M.cara([(OU, 46., 12.), (170., 46., 12.), (170., 84., 12.), (OU, 84., 12.)], 'pa_techo', (0, 0, 1)); cornisa(M, u1, 170., 11.4, 46., .5, .6)
     for c in (157., 166.): farol(M, c, -12.6, luces, T)
     # 5. el hotel, al noreste de la torre
-    hotel(M, -27., 90., 86., 108., rnd)
+    if not solo: hotel(M, -27., 90., 86., 108., rnd)
     objs = [M.obj('paris_fachada', T)]
-    objs.append(texto('ACADÉMIE NATIONALE DE MUSIQUE', 'playfair.ttf', .8, 'oro_viejo', T @ Matrix.Translation((co, dc - .2, 16.6)), .05, 'paris_letrero'))
+    if not solo: objs.append(texto('ACADÉMIE NATIONALE DE MUSIQUE', 'playfair.ttf', .8, 'oro_viejo', T @ Matrix.Translation((co, dc - .2, 16.6)), .05, 'paris_letrero'))
     for letra, c in est: objs.append(texto(letra, 'playfair.ttf', .95, 'letra_rosa', T @ Matrix.Translation((c, dc - .37, 11.)), .02, 'paris_estandarte_' + letra))
-    objs.append(texto('CAFÉ · BRASSERIE', 'playfair.ttf', .5, 'letra', T @ Matrix.Translation((8.25, -6.67, 3.03)), .04, 'paris_cafe'))
-    objs.append(texto('CASINO', 'playfair.ttf', 1.15, 'letra_oro', T @ Matrix.Translation((54., 4.95, 8.45)), .08, 'paris_casino'))
+    if not solo: objs.append(texto('CAFÉ · BRASSERIE', 'playfair.ttf', .5, 'letra', T @ Matrix.Translation((8.25, -6.67, 3.03)), .04, 'paris_cafe'))
+    if not solo: objs.append(texto('CASINO', 'playfair.ttf', 1.15, 'letra_oro', T @ Matrix.Translation((54., 4.95, 8.45)), .08, 'paris_casino'))
     for i, l in enumerate(luces):
         if len(l) == 4: foco(f'paris_luz{i}', l[0], l[1], l[2], l[3])
         else: foco(f'paris_reflector{i}', l[0], l[1], l[2], l[3], 'SPOT', l[4], l[5])

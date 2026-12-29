@@ -509,29 +509,28 @@ def aladdin(T, semilla=7):
     from base import MAT, TEX, imagen, focos_malla
     if 'pantalla' not in MAT:
         import os; from jardin import pantalla_png; imagen('pantalla', pantalla_png(os.path.join(TEX, '..', 'gen', 'pantalla_aladdin.png')), 2.)
-    ala_norte(M, 0., 17., 1., rotulos)                                                      # (su último tramo queda detrás del torreón)
-    torreon(M, 14.5, -.3)
-    ug = puerta_desierto(M, 17.)
-    tiendas(M, 35.5, rotulos)
-    alminar(M, 48.25, .2)
-    uc = entrada_casino(M, 51.)
-    torre_verde(M, 60.5)
+    from piezas import hay; F, E = hay('alpuerta'), hay('alcasino'); ug, uc = 26.25, 55.75     # piezas de Meshy: reemplazan la puerta con sus tiendas y la entrada del casino
+    ala_norte(M, 0., 9. if F else 17., 1., rotulos)                                                      # (su último tramo queda detrás del torreón)
+    if not F: torreon(M, 14.5, -.3); ug = puerta_desierto(M, 17.); tiendas(M, 35.5, rotulos)
+    if not E: alminar(M, 48.25, .2); uc = entrada_casino(M, 51.); torre_verde(M, 60.5)
     muro_sur(M, 68., 150.)
-    M.caja(0., 6., 0, 150., 112., 12., 'al_durazno', 'z')                                 # el cuerpo del casino entre el frente y el hotel
+    M.caja(0., 22. if F else 6., 0, 150., 112., 12., 'al_durazno', 'z')                                 # el cuerpo del casino entre el frente y el hotel
     for u, d in ((20.6, -5.), (23.1, -7.), (36.6, -5.5), (41.9, -5.5)): poste(M, u, d)      # postes rojo óxido de 14 m: dos frente al arco y dos frente a las tiendas
     objs = [M.obj('aladdin_fachada', T2)]
-    Hh = Malla(); hotel(Hh); objs.append(Hh.obj('aladdin_hotel', T2))
+    if not hay('alhotel'): Hh = Malla(); hotel(Hh); objs.append(Hh.obj('aladdin_hotel', T2))
     b = getattr(M, 'b', [])
     if b: objs.append(focos_malla(b, .05, 'foquito', 'aladdin_foquitos', T2))
     import bpy
-    o = texto('DESERT PASSAGE', 'aladin.ttf', 2., 'al_bronce', T2 @ Matrix.Translation((ug, -.03, 19.2)), .1, 'aladdin_letrero'); bpy.context.view_layer.update()
-    if o.dimensions.x > .1: o.matrix_world = o.matrix_world @ Matrix.Scale(9.7 / o.dimensions.x, 4)     # 9.7 m de largo, letras de ~1.45 m
-    objs.append(o)
-    objs.append(texto('DESERT PASSAGE SHOPS', 'aladin.ttf', .62, 'al_letra_oro', T2 @ Matrix.Translation((ug, 1.48, 5.5)), .03, 'aladdin_tiendas1'))
-    objs.append(texto('ENTRANCE', 'aladin.ttf', .72, 'al_letra_oro', T2 @ Matrix.Translation((ug, 1.48, 4.68)), .03, 'aladdin_tiendas2'))
-    objs.append(texto('CASINO', 'cinzel.ttf', .42, 'al_letra_oro', T2 @ Matrix.Translation((uc, -1.73, 4.02)), .03, 'aladdin_casino1'))
-    objs.append(texto('ENTRANCE', 'cinzel.ttf', .36, 'al_letra_oro', T2 @ Matrix.Translation((uc, -1.73, 3.45)), .03, 'aladdin_casino2'))
-    objs.append(texto('BOUTIQUE', 'cinzel.ttf', .36, 'al_bronce', T2 @ Matrix.Translation((14.5, -4.28, 7.42)), .03, 'aladdin_rotulo_torreon'))
+    if not F:
+        o = texto('DESERT PASSAGE', 'aladin.ttf', 2., 'al_bronce', T2 @ Matrix.Translation((ug, -.03, 19.2)), .1, 'aladdin_letrero'); bpy.context.view_layer.update()
+        if o.dimensions.x > .1: o.matrix_world = o.matrix_world @ Matrix.Scale(9.7 / o.dimensions.x, 4)     # 9.7 m de largo, letras de ~1.45 m
+        objs.append(o)
+        objs.append(texto('DESERT PASSAGE SHOPS', 'aladin.ttf', .62, 'al_letra_oro', T2 @ Matrix.Translation((ug, 1.48, 5.5)), .03, 'aladdin_tiendas1'))
+        objs.append(texto('ENTRANCE', 'aladin.ttf', .72, 'al_letra_oro', T2 @ Matrix.Translation((ug, 1.48, 4.68)), .03, 'aladdin_tiendas2'))
+        objs.append(texto('BOUTIQUE', 'cinzel.ttf', .36, 'al_bronce', T2 @ Matrix.Translation((14.5, -4.28, 7.42)), .03, 'aladdin_rotulo_torreon'))
+    if not E:
+        objs.append(texto('CASINO', 'cinzel.ttf', .42, 'al_letra_oro', T2 @ Matrix.Translation((uc, -1.73, 4.02)), .03, 'aladdin_casino1'))
+        objs.append(texto('ENTRANCE', 'cinzel.ttf', .36, 'al_letra_oro', T2 @ Matrix.Translation((uc, -1.73, 3.45)), .03, 'aladdin_casino2'))
     for i, (t, c, d, z, al) in enumerate(rotulos): objs.append(texto(t, 'cinzel.ttf', al, 'al_bronce', T2 @ Matrix.Translation((c, d, z)), .03, f'aladdin_rotulo{i}'))
     objs.append(plaza(0., 68., T, rnd, [(8.5, 14.5), (ug - 2.5, ug + 2.5)], (40., 64., 1.7))); objs.append(jardin_sur(68., 150., T, rnd))
     # luz de noche (interpretación: el informe no pudo determinar la luz nocturna del frente bajo): baño parejo a 4000 K desde lo alto, más los reflectores de los postes; nada desde el piso

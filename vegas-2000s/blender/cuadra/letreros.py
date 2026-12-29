@@ -32,7 +32,7 @@ def texto_globo(txt, fuente, alto, mat, T, R, grosor=.14, giro=0., nombre='rotul
     n.matrix_world = T @ Matrix.Rotation(math.pi / 2, 4, 'X'); return n
 
 
-def globo(x, y, z0=0., D=21., tope=48.):
+def globo(x, y, z0=0., D=21., tope=48., solo_base=False):
     """Letrero del Paris: globo aerostático azul cobalto con 32 meridianos de neón blanco, banda roja con festones
     amarillos, banda de celosía en X, medallones dorados y el nombre manuscrito e inclinado, sobre una base de cuatro caras."""
     objs = []; M = Malla(); R = D / 2; HE = 1.19 * D; ZE = z0 + tope - HE; ze = HE - R; rn = .17 * D
@@ -96,6 +96,7 @@ def globo(x, y, z0=0., D=21., tope=48.):
             e = C + n * .1 + t * sx * rm * .17 + Vector((0, 0, rm * .1)); M.cara([e - t * .28, e - Vector((0, 0, .1)), e + t * .28, e + Vector((0, 0, .1))], 'pa_medallon_osc', n)
         e = C + n * .1; M.cara([e + Vector((0, 0, rm * .08)) - t * .06, e + Vector((0, 0, rm * .08)) + t * .06, e - Vector((0, 0, rm * .1)) + t * .16, e - Vector((0, 0, rm * .1)) - t * .16], 'pa_medallon_osc', n)
         e = C + n * .1 - Vector((0, 0, rm * .22)); M.cara([e - t * .4, e - Vector((0, 0, .12)), e + t * .4, e + Vector((0, 0, .05))], 'pa_medallon_osc', n)
+    if solo_base: M = Malla()                                 # el globo lo pone la pieza de Meshy: aquí nada más la caja con los letreros
     # boca del globo: aro de neón azul, faldón y barquilla hasta la caja
     ZT = ZE - 1.6                                             # tope de la caja
     aro(0., 'pa_neon_azul', .3, .15); aro(.035 * HE, 'pa_neon_blanco', .12)
@@ -139,6 +140,7 @@ def globo(x, y, z0=0., D=21., tope=48.):
         for sy in (-1, 1): viga(M, (x + sx * b, y + sy * b, ZB - 3.2), (x + sx * (a - 1.5), y + sy * (a - 1.5), ZB + .1), .5, 'pa_granate')
     M.caja(x - b - 2.6, y - b - 2.6, z0, x + b + 2.6, y + b + 2.6, z0 + .55, 'pa_piedra', 'z'); M.caja(x - b - 2.35, y - b - 2.35, z0 + .5, x + b + 2.35, y + b + 2.35, z0 + 1.25, 'seto', 'z')   # jardinera con seto
     objs.append(M.obj('globo_paris'))
+    if solo_base: return objs
     # el nombre, manuscrito e inclinado 12°, hacia el sur y hacia el norte (así lo lee quien viene por la avenida)
     for T, nm in ((mira_sur(x, y), 's'), (mira_norte(x, y), 'n')):
         objs.append(texto_globo('Paris', 'kaushan-script.ttf', .4 * D, 'pa_neon_letra', T @ Matrix.Translation((0, 0, ZE + .57 * HE)), R + .5, .16, math.radians(12.), 'globo_nombre_' + nm))

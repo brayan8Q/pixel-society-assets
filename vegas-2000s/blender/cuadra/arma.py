@@ -19,13 +19,19 @@ if 'aladdin' in partes:
 if 'paris' in partes:
     from paris import paris
     paris(fachada_este(PX, 320.) @ Matrix.Translation((0, 0, Z0)))
-if 'torre' in partes:
+MESHY = os.environ.get('CUADRA_MESHY')          # carpeta con las piezas de Meshy: reemplazan ópera, torre, hotel, globo y arco
+if MESHY:
+    from piezas import piezas
+    print('piezas de Meshy', piezas(MESHY, Z0), flush=True)
+if 'torre' in partes and not MESHY:
     from torre import torre
     torre(PX + 25., 320. - 54., Z0, techo=10.)   # centro 30 m al norte del borde norte de la Ópera (paris.TU, paris.TD): las dos patas del frente bajan a la plaza y las de atrás salen por el techo del casino
 if 'letreros' in partes:
     from letreros import globo
     from jardin import anuncio_aladdin
-    globo(XF + 12., 162., Z0);anuncio_aladdin(XF + 2.5, 36., Z0)       # el macizo de roca con el anuncio va al sur, pasando la entrada del casino
+    globo(XF + 12., 162., Z0, solo_base=bool(MESHY))
+    from piezas import hay
+    if not hay('alanuncio'): anuncio_aladdin(XF + 2.5, 36., Z0)       # el macizo de roca con el anuncio va al sur, pasando la entrada del casino
 if 'palmas' in partes:
     from palmas import palmeras
     D, A = palmeras(XF, Z0)
@@ -65,7 +71,7 @@ if 'gente' in partes and os.environ.get('CUADRA_GENTE'):
         for j in range(k): pon(x + j * rnd.uniform(.55, .75), y + rnd.uniform(-.4, .4), (math.pi if norte else 0.) + rnd.uniform(-.15, .15))
         y += rnd.uniform(2.5, 9.)
     for i in range(46):                                     # plaza del Paris y galería del Aladdin
-        if i < 26: pon(rnd.uniform(26.5, PX - 2.), rnd.choice((rnd.uniform(172., 220.), rnd.uniform(234., 300.))), rnd.uniform(0, 6.28))
+        if i < 26: pon(rnd.uniform(26.5, PX - 2.), rnd.choice((rnd.uniform(192., 213.), rnd.uniform(231., 330.))), rnd.uniform(0, 6.28))
         elif i < 38: pon(rnd.uniform(AX - 7.4, AX - 4.8), rnd.uniform(84., 146.), rnd.choice((0., math.pi)) + rnd.uniform(-.3, .3), 2.4)      # arriba, en la plaza elevada del Aladdin (u de 4 a 66)
         else: pon(rnd.uniform(AX - 7., AX - 1.), rnd.uniform(119., 129.), rnd.uniform(0, 6.28), 2.4)                                           # frente a las puertas de la torre de entrada
     y = -40.
