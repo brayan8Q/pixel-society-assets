@@ -8,7 +8,7 @@
 import json, math, time, unreal
 
 PASOS = ('importa', 'mats', 'monta')
-SRC, DAT, DEST, NIVEL = '/project/ue/in/cuadra.glb', '/project/ue/in/cuadra.json', '/Game/Vegas/CuadraGLB', '/Game/Vegas/Cuadra'
+SRC, DAT, DEST, NIVEL = '/project/ue/in/cuadra.glb', '/project/ue/in/cuadra.json', '/Game/Vegas/CuadraV2', '/Game/Vegas/Cuadra'
 EXP = 2.0          # pasos de exposición (medido: con 1.2, la de Blender, el juego salía oscuro); None = la del JSON
 K_BRILLO = 1.        # multiplica todo lo que brilla
 K_LUZ = 1.           # multiplica todas las luces
