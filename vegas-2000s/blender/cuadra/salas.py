@@ -63,30 +63,60 @@ def puertas(M, x, y0, y1, z0, z1, hojas, zt=2.45):
         M.caja(x + w - .16, y - .09, z0 + .8, x + w - .12, y + .09, z0 + 1.5, 'bronce')
 
 
-def cuarto(M, x0, x1, y0, y1, z0, z1, alfombra, muro, vanos, afuera='pa_techo', tile=2.4):
-    """Caja vista por dentro: alfombra, cuatro muros y plafón pintado. `vanos` = [(y0, y1, z1)] en el muro del poniente."""
+def cuarto(M, x0, x1, y0, y1, z0, z1, alfombra, muro, vanos, afuera='pa_techo', tile=2.4, cielo='sala_cielo', forro=None):
+    """Caja vista por dentro: alfombra, cuatro muros y plafón pintado. `forro` = (material, metros que mide a lo ancho): fachadas pintadas en los muros, de piso a plafón. `vanos` = [(y0, y1, z1)] en el muro del poniente."""
     q = lambda x, y: ((x - x0) / tile, (y - y0) / tile)
     P = [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
     M.cara([(x, y, z0) for x, y in P], alfombra, (0, 0, 1), False, [q(*p) for p in P])
-    M.cara([(x, y, z1) for x, y in P], 'sala_cielo', (0, 0, -1), False, [(0, 0), (0, 1), (1, 1), (1, 0)])
+    M.cara([(x, y, z1) for x, y in P], cielo, (0, 0, -1), False, [(0, 0), (0, 1), (1, 1), (1, 0)])
     M.cara([(x, y, z1 + .3) for x, y in P], afuera, (0, 0, 1))
     for y, n in ((y0, 1), (y1, -1)): M.caja(x0, y - (.3 if n > 0 else 0), z0, x1, y + (.3 if n < 0 else 0), z1 + .3, muro)
     M.caja(x1, y0 - .3, z0, x1 + .3, y1 + .3, z1 + .3, muro); y = y0
     for a, b, h in sorted(vanos): M.caja(x0 - .25, y, z0, x0, a, z1 + .3, muro); M.caja(x0 - .25, a, h, x0, b, z1 + .3, muro); y = b
     M.caja(x0 - .25, y, z0, x0, y1, z1 + .3, muro)
-    for z, h, s in ((z0, .35, .06), (z1 - .5, .5, .3), (z0 + 1.1, .08, .05)):             # zoclo, cornisa y moldura
+    if forro:
+        mt, w = forro; g = .02; zt = z1 - .45
+        for y, n in ((y0 + g, 1), (y1 - g, -1)): M.cara([(x0, y, z0), (x1, y, z0), (x1, y, zt), (x0, y, zt)], mt, (0, n, 0), False, [(0, 0), ((x1 - x0) / w, 0), ((x1 - x0) / w, 1), (0, 1)])
+        M.cara([(x1 - g, y0, z0), (x1 - g, y1, z0), (x1 - g, y1, zt), (x1 - g, y0, zt)], mt, (-1, 0, 0), False, [(0, 0), ((y1 - y0) / w, 0), ((y1 - y0) / w, 1), (0, 1)])
+        h = max(v[2] for v in vanos); v = (h - z0) / (zt - z0); M.cara([(x0 + g, y0, h), (x0 + g, y1, h), (x0 + g, y1, zt), (x0 + g, y0, zt)], mt, (1, 0, 0), False, [(0, v), ((y1 - y0) / w, v), ((y1 - y0) / w, 1), (0, 1)])
+    for z, h, s in ((z0, .35, .06), (z1 - .5, .5, .3)) if forro else ((z0, .35, .06), (z1 - .5, .5, .3), (z0 + 1.1, .08, .05)):             # zoclo, cornisa y moldura
         for y, n in ((y0, 1), (y1, -1)): M.caja(x0, min(y, y + n * s), z, x1, max(y, y + n * s), z + h, 'al_letra_oro' if h > .4 else 'madera')
         M.caja(x1 - s, y0, z, x1, y1, z + h, 'al_letra_oro' if h > .4 else 'madera')
 
 
+def arbol(M, x, y, z, h, r=.21):
+    """Columna de hierro del Paris: fuste oscuro sobre pedestal y arriba costillas que se abren como árbol bajo el cielo pintado (videos del casino real)."""
+    M.torno([(.46, 0), (.46, .16), (.37, .2), (.37, .95), (.43, 1.), (.43, 1.1), (r + .06, 1.16), (r, 1.4), (r * .8, h - 3.), (r * 1.25, h - 2.96), (r * 1.25, h - 2.8), (r * .8, h - 2.76), (r * .75, h)], x, y, 'hierro_sala', 16, z0=z)
+    C = [(r * .8 + 2.1 * t ** 2.4, z + h - 2.8 + 2.75 * t ** .8) for t in (0, .2, .4, .6, .8, 1.)]; n = 8
+    for i in range(n):
+        a = 2 * math.pi * i / n; c, s = math.cos(a), math.sin(a); e = .035; V = lambda p, u, d: (x + p[0] * c - u * s, y + p[0] * s + u * c, p[1] + d)
+        for p, q in zip(C, C[1:]):
+            for u, m in ((e, 1), (-e, -1)): M.cara([V(p, u, -.09), V(q, u, -.09), V(q, u, .09), V(p, u, .09)], 'hierro_sala', (-s * m, c * m, 0))
+            for d in (-.09, .09): M.cara([V(p, -e, d), V(q, -e, d), V(q, e, d), V(p, e, d)], 'hierro_sala', (0, 0, d))
+        for p, q in zip(C[2:], C[3:]):                                                 # celosía entre costillas
+            b = a + 2 * math.pi / n; m = ((p[0] + q[0]) / 2, (p[1] + q[1]) / 2); P1 = (x + p[0] * c, y + p[0] * s, p[1]); P2 = (x + q[0] * math.cos(b), y + q[0] * math.sin(b), q[1]); w = .03
+            M.cara([(P1[0], P1[1], P1[2] - w), (P2[0], P2[1], P2[2] - w), (P2[0], P2[1], P2[2] + w), (P1[0], P1[1], P1[2] + w)], 'hierro_sala')
+
+
+def farol(M, x, y, z, h=4.3):
+    """Farol parisino de cinco globos."""
+    M.torno([(.34, 0), (.34, .12), (.24, .2), (.24, .7), (.29, .76), (.1, .9), (.075, 1.3), (.06, h - .5), (.11, h - .46), (.05, h - .38), (.045, h)], x, y, 'hierro_sala', 16, z0=z)
+    G = lambda u, v, zz, r: M.torno([(0, 0)] + [(r * math.sin(math.pi * k / 10), r - r * math.cos(math.pi * k / 10)) for k in range(1, 10)] + [(0, 2 * r)], u, v, 'globo_sala', 18, z0=zz)
+    G(x, y, z + h, .24)
+    for i in range(4):
+        a = math.pi / 4 + i * math.pi / 2; c, s = math.cos(a), math.sin(a); u, v = x + .68 * c, y + .68 * s
+        for k in range(5): p, q = .68 * k / 5, .68 * (k + 1) / 5; f = lambda t: z + h - .45 - .2 * math.sin(math.pi * t / .68) + .12 * t / .68; M.cara([(x + p * c, y + p * s, f(p) - .035), (x + q * c, y + q * s, f(q) - .035), (x + q * c, y + q * s, f(q) + .035), (x + p * c, y + p * s, f(p) + .035)], 'hierro_sala'); M.cara([(x + p * c - .03 * s, y + p * s + .03 * c, f(p)), (x + q * c - .03 * s, y + q * s + .03 * c, f(q)), (x + q * c + .03 * s, y + q * s - .03 * c, f(q)), (x + p * c + .03 * s, y + p * s - .03 * c, f(p))], 'hierro_sala')
+        M.torno([(.05, 0), (.1, .08), (.1, .1)], u, v, 'hierro_sala', 10, z0=z + h - .36); G(u, v, z + h - .27, .2)
+
+
 def salas(carpeta, z0=0.):
-    for n, a, e in (('sala_alf_paris', 'alf_paris', 0.), ('sala_alf_aladdin', 'alf_aladdin', 0.), ('sala_cielo', 'cielo', .22), ('sala_rodillo', 'rodillo', .7)): imagen(n, f'{carpeta}/p_{a}.png', e, .9)
-    liso('cromo_sala', (.7, .7, .72), .18, 1.); liso('cuero_sala', (.22, .02, .03), .4); liso('hierro_sala', (.13, .075, .045), .5, .4)
+    for n, a, e in (('sala_alf_paris', 'alf_paris', 0.), ('sala_alf_aladdin', 'alf_aladdin', 0.), ('sala_cielo', 'cielo', .22), ('sala_cielo_paris', 'cielo_paris', .5), ('sala_muro_paris', 'muro_paris', .3), ('sala_muro_al', 'muro_al', .22), ('sala_rodillo', 'rodillo', .7)): imagen(n, f'{carpeta}/p_{a}.png', e, .9)
+    liso('cromo_sala', (.7, .7, .72), .18, 1.); liso('cuero_sala', (.22, .02, .03), .4); liso('hierro_sala', (.035, .04, .042), .55, .35); liso('globo_sala', (1., .93, .82), .3, 0., (1., .9, .72), 5.)
     M = Malla(); PUESTOS.clear()
     # --- Paris: la sala de 28 × 38 m dentro de la Ópera (frente en x = 41, puertas a 10.4 m del frente) ---
     Z = z0 + .12; H = 12.;                    # plafón de cielo a 12 m, como el real (40 pies)
     V = [(247. - b, 247. - a) for a, b in ((14.95, 20.15), (23.55, 28.85), (32.15, 37.45))]
-    cuarto(M, 52.2, 80.5, 203., 241., Z, Z + H, 'sala_alf_paris', 'estuco_claro', [(a, b, z0 + 5.9) for a, b in V])
+    cuarto(M, 52.2, 80.5, 203., 241., Z, Z + H, 'sala_alf_paris', 'estuco_claro', [(a, b, z0 + 5.9) for a, b in V], cielo='sala_cielo_paris', forro=('sala_muro_paris', 20.5))
     for a, b in V:
         puertas(M, 51.3, a, b, Z, z0 + 5.9, 4); M.cara([(49.5, a, Z), (52.2, a, Z), (52.2, b, Z), (49.5, b, Z)], 'marmol', (0, 0, 1))
         for y in (a, b): M.cara([(50.6, y, Z), (52.2, y, Z), (52.2, y, z0 + 5.9), (50.6, y, z0 + 5.9)], 'marmol', (0, 1 if y == a else -1, 0))
@@ -99,16 +129,16 @@ def salas(carpeta, z0=0.):
     for i in range(4):
         z = Z + 7.4 + i * 1.15
         for s in (-1, 1): M.caja(63.05, 222. + s * .95 - .06, z, 64.95, 222. + s * .95 + .06, z + .12, 'hierro_sala'); M.caja(64. + s * .95 - .06, 221.05, z, 64. + s * .95 + .06, 222.95, z + .12, 'hierro_sala')
-    for x in (59.8, 68.4): [pone('columna', x, y, Z) for y in (212.6, 231.4)]
+    for x in (59.8, 69.): [arbol(M, x, y, Z, H - .05) for y in (212.6, 231.4)]
+    for x, y in ((55., 217.6), (55., 226.4), (75.6, 211.), (75.6, 218.5), (75.6, 225.5), (75.6, 233.), (60.6, 206.6), (67.6, 206.6), (60.6, 237.4), (67.6, 237.4)): farol(M, x, y, Z)
     for x in (57., 64.1, 71.2):
         for y in (210.1, 232.9): banco(M, x, y - .42, Z, 0.); banco(M, x, y + .42, Z, 180.)
     for x, y, n, g in ((56.2, 214.6, 'bj', 90.), (56.2, 229.4, 'bj', 90.), (64.1, 214.6, 'ruleta', 0.), (64.1, 229.6, 'ruleta', 0.), (72.6, 215., 'bj', -90.), (72.6, 222., 'ruleta', 90.), (72.6, 229., 'bj', -90.)): pone(n, x, y, Z, g)
-    for x in (57., 71.): [pone('candil', x, y, Z + H - 3.05) for y in (214., 222., 230.)]
     for x in (57., 71.):
-        for y in (210., 222., 234.): foco(f'sala_paris_{x}_{y}', Vector((x, y, Z + 8.)), kelvin(3000), 620., .5)
+        for y in (210., 222., 234.): foco(f'sala_paris_{x}_{y}', Vector((x, y, Z + 8.)), kelvin(4000), 430., .5)
     # --- Aladdin: una sola sala de 32 × 56 m para las dos entradas (piso de la plaza elevada) ---
     Z = z0 + 2.4 + .14; H = 7.8; F = (119.8, 127.05); C = ((86.33, 88.8), (89.52, 93.48), (94.2, 96.67))
-    cuarto(M, 50.8, 83., 84., 140., Z, Z + H, 'sala_alf_aladdin', 'al_durazno', [(F[0], F[1], Z + 3.2)] + [(a, b, Z + 2.1) for a, b in C], 'al_durazno')
+    cuarto(M, 50.8, 83., 84., 140., Z, Z + H, 'sala_alf_aladdin', 'al_durazno', [(F[0], F[1], Z + 3.2)] + [(a, b, Z + 2.1) for a, b in C], 'al_durazno', forro=('sala_muro_al', 13.))
     for a, b, x, h, n in ((*F, 47.8, z0 + 2.4 + 3.3, 6), (*C[0], 46.6, z0 + 2.4 + 2.05, 2), (*C[1], 46.6, z0 + 2.4 + 2.05, 4), (*C[2], 46.6, z0 + 2.4 + 2.05, 2)):
         puertas(M, x, a, b, Z, h, n); M.cara([(x - 1., a, Z), (50.8, a, Z), (50.8, b, Z), (x - 1., b, Z)], 'marmol', (0, 0, 1)); M.cara([(x, a, h), (50.8, a, h), (50.8, b, h), (x, b, h)], 'al_durazno', (0, 0, -1))
         for y in (a, b): M.cara([(x, y, Z), (50.8, y, Z), (50.8, y, h), (x, y, h)], 'al_durazno', (0, 1 if y == a else -1, 0))
