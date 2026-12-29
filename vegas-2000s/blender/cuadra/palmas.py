@@ -93,7 +93,7 @@ def palmeras(XF, Z0, semilla=5):
     for g in D + A: g[0].matrix_world = lejos                      # las originales se guardan fuera de cuadro
     y = -60.
     while y < 440.:
-        if not (150 < y < 172): copia(D[rnd.randrange(3)], 18.3 + rnd.uniform(-.2, .2), y + rnd.uniform(-1, 1), Z0, rnd.uniform(0, 6.28), rnd.uniform(.9, 1.08))
+        if not (150 < y < 172 or 80 < y <= 150): copia(D[rnd.randrange(3)], 18.3 + rnd.uniform(-.2, .2), y + rnd.uniform(-1, 1), Z0, rnd.uniform(0, 6.28), rnd.uniform(.9, 1.08))      # (frente a la entrada del Aladdin no había palmeras al borde de la banqueta)
         y += 11.5
     y = -70.
     while y < 450.:

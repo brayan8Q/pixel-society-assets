@@ -91,8 +91,7 @@ def calle(XF, Z0, semilla=3):
     F = Malla(); d = os.path.join(TEX, '..', 'gen'); os.makedirs(d, exist_ok=True)
     for i, (pr, cal) in enumerate(((.5, (1., .78, .5)), (.35, (1., .85, .62)), (.62, (1., .7, .42)))):
         imagen(f'torre{i}', ventanas_png(os.path.join(d, f'torre{i}.png'), 64, 40, pr, i + 1, cal), emis=.45, rug=.4)
-    torre_lejana(F, XF + 120, -30, XF + 150, 110, 118, 'torre0', 38, 64)            # torre del Aladdin, detrás del pasaje
-    torre_lejana(F, XF + 60, 80, XF + 130, 104, 118, 'torre0', 38, 64)
+    # (la torre del Aladdin ya no va aquí como caja de fondo: la modela aladdin.hotel(), lejos y con su fachada)
     torre_lejana(F, XF + 55, 500, XF + 85, 640, 96, 'torre1', 26, 64)               # hacia el norte: Bally's y Flamingo
     torre_lejana(F, XF + 30, 760, XF + 120, 790, 90, 'torre2', 28, 64)
     torre_lejana(F, -230, 560, -200, 760, 110, 'torre1', 26, 64)                    # Caesars
