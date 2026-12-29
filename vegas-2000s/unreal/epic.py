@@ -22,11 +22,12 @@ def limpia(tag):
 
 
 def coches(semilla=9, y0=-70., y1=450., medio=1.6, carril=3.6):
+    # Los Blueprints de los coches piden el plugin ChaosVehicles; aquí van parados, así que se usa la malla estática completa (SM_*_LOD, Nanite).
     print('quita', limpia('vegas_coche'))
     M = []
     for a in ar.get_assets_by_path('/Game/CitySampleVehicles', recursive=True):
         n = str(a.asset_name)
-        if str(a.asset_class_path.asset_name) == 'SkeletalMesh' and n.startswith('SKM_veh') and 'trailer' not in n.lower(): M.append(a.get_asset())
+        if str(a.asset_class_path.asset_name) == 'StaticMesh' and n.startswith('SM_veh') and n.endswith('_LOD') and 'trailer' not in n.lower(): M.append(a.get_asset())
     M.sort(key=lambda m: m.get_name()); print('mallas de coche', [m.get_name() for m in M])
     if not M: return
     chicos = [m for m in M if 'Car' in m.get_name()] or M; grandes = [m for m in M if m not in chicos]
@@ -36,8 +37,8 @@ def coches(semilla=9, y0=-70., y1=450., medio=1.6, carril=3.6):
             x = (medio + (k + .5) * carril) * (1 if norte else -1); y = y0 + rnd.uniform(0, 20)
             while y < y1:
                 m = rnd.choice(grandes) if grandes and rnd.random() < .14 else rnd.choice(chicos)
-                a = eas.spawn_actor_from_class(unreal.SkeletalMeshActor, ue(x + rnd.uniform(-.25, .25), y, Z0), unreal.Rotator(roll=0., pitch=0., yaw=-90. if norte else 90.))
-                a.skeletal_mesh_component.set_skinned_asset_and_update(m); a.set_actor_label('coche_%d' % n); a.set_folder_path('coches'); a.set_editor_property('tags', ['vegas_coche'])
+                a = eas.spawn_actor_from_class(unreal.StaticMeshActor, ue(x + rnd.uniform(-.25, .25), y, Z0), unreal.Rotator(roll=0., pitch=0., yaw=-90. if norte else 90.))
+                a.static_mesh_component.set_static_mesh(m); a.set_actor_label('coche_%d' % n); a.set_folder_path('coches'); a.set_editor_property('tags', ['vegas_coche'])
                 n += 1; y += rnd.uniform(14., 60.) + (6. if m in grandes else 0.)
     print('coches', n)
 
@@ -46,11 +47,26 @@ def gente(semilla=4):
     print('quita', limpia('vegas_gente'))
     C = EAL.load_blueprint_class('/Game/CitySampleCrowd/Blueprints/BP_CrowdCharacter')
     if not C: print('sin BP_CrowdCharacter'); return
-    rnd = random.Random(semilla); n = 0
-    def pon(x, y, giro, z=0.):
+    AN = {}
+    for a in ar.get_assets_by_path('/Game/CitySampleCrowd/Character/Anims/Loco', recursive=True):
+        n = str(a.asset_name)
+        if str(a.asset_class_path.asset_name) == 'AnimSequence' and ('_N_Walk_F' in n or '_N_Idle' in n): AN.setdefault(n[:3], {}).setdefault('anda' if 'Walk' in n else 'para', []).append(a)
+    print('juegos de animación', {k: (len(v.get('anda', [])), len(v.get('para', []))) for k, v in AN.items()})
+    rnd = random.Random(semilla); n = 0; fallas = set()
+    def pon(x, y, giro, z=0., anda=True):
         nonlocal n
-        a = eas.spawn_actor_from_class(C, ue(x, y, Z0 + z + .9), unreal.Rotator(roll=0., pitch=0., yaw=-math.degrees(giro) - 90.))
+        a = eas.spawn_actor_from_class(C, ue(x, y, Z0 + z), unreal.Rotator(roll=0., pitch=0., yaw=-math.degrees(giro) - 90.))
         a.set_actor_label('peaton_%d' % n); a.set_folder_path('gente'); a.set_editor_property('tags', ['vegas_gente']); n += 1
+        try: a.set_editor_property('random_options', True); a.rerun_construction_scripts()
+        except Exception as e: fallas.add('azar ' + str(e)[:80])
+        try:
+            cs = a.get_components_by_class(unreal.SkeletalMeshComponent); lider = cs[0]; nm = (cs[1].get_skinned_asset().get_name() if len(cs) > 1 and cs[1].get_skinned_asset() else 'm_tal_nrw').lower().split('_')
+            clave = nm[0][0].upper() + 'T' + {'nrw': 'N', 'ovw': 'O', 'unw': 'U'}.get(nm[2] if len(nm) > 2 else 'nrw', 'N')
+            J = AN.get(clave) or AN.get(clave[0] + 'TN') or next(iter(AN.values())); L = J.get('anda' if anda else 'para') or J.get('para') or J.get('anda')
+            an = rnd.choice(L).get_asset(); lider.set_animation_mode(unreal.AnimationMode.ANIMATION_SINGLE_NODE)
+            d = unreal.SingleAnimationPlayData(); d.anim_to_play = an; d.saved_looping = True; d.saved_playing = True; d.saved_position = rnd.uniform(0., .9) * an.get_play_length()
+            lider.set_editor_property('animation_data', d)
+        except Exception as e: fallas.add('anim ' + type(e).__name__ + ' ' + str(e)[:120])
         return a
     y = -40.
     while y < 430.:                                         # banqueta oriente: van y vienen, a veces en pareja o grupo
@@ -59,7 +75,8 @@ def gente(semilla=4):
         y += rnd.uniform(2.5, 9.)
     y = -40.
     while y < 430.: pon(rnd.uniform(-25.5, -18.5), y, rnd.choice((0., math.pi)) + rnd.uniform(-.2, .2)); y += rnd.uniform(6., 20.)   # banqueta poniente
-    print('gente', n)
+    for i in range(14): pon(rnd.uniform(35., 41.), rnd.uniform(119., 131.), rnd.uniform(0, 6.28), 2.4, False)                        # plaza elevada del Aladdin, frente a la torre de entrada
+    print('gente', n, '| fallas', sorted(fallas)[:6])
 
 
 for nombre, f in (('coches', coches), ('gente', gente)):

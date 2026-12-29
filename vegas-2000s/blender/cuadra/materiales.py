@@ -135,7 +135,7 @@ def materiales():
     liso('pa_granate', (.035, .012, .02), .45, emis=(.5, .03, .05), fuerza=.03)
     liso('pa_tablero', (.008, .008, .01), .4)
     luz('pa_letra_oro', (1., .62, .18), 6.)
-    liso('pa_torre', (.2, .135, .075), .55, .3, emis=(1., .42, .04), fuerza=0. if dia else .5)       # café-bronce de día, dorada de noche
+    liso('pa_torre', (.2, .135, .075), .55, .3, emis=(1., .34, .025), fuerza=0. if dia else .3)       # café-bronce de día, dorada de noche
     liso('pa_techo_rest', (.2, .135, .085), .75)
     liso('pa_vidrio_verde', (.03, .16, .17), .12, capa=1.)
     liso('pa_hotel_vid', (.07, .085, .11), .2, capa=1.)
