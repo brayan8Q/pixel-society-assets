@@ -75,6 +75,9 @@ final class Volumen {
 
     void parte(int g) { grupo = (short) g; }
 
+    /** Lo trae un poco hacia la camara, para pararse encima de algo que tapa. */
+    void acerca(double d) { pw += d; }
+
     private double u(double x, double y) { return (rx * x + ry * y) * esc; }
     private double v(double x, double y, double z) { return -(nx * x + ny * y + nz * z) * esc; }
 

@@ -3,14 +3,14 @@ package com.pixelsociety.fondovivo;
 /** Una persona 2.5D: como se ve y como se pone. Medidas en pixeles; x al frente, y a su izquierda, z arriba. */
 final class Persona {
     static final int PELON = 0, CORTO = 1, LARGO = 2, CHONGO = 3, RIZADO = 4, COLETA = 5, GORRA = 6, GORRO = 7, COPETE = 8;
-    static final int NADA = 0, TAZA = 1, VASO = 2, CHAROLA = 3, LIBRO = 4, CELULAR = 5, BOLSA = 6;
+    static final int NADA = 0, TAZA = 1, VASO = 2, CHAROLA = 3, LIBRO = 4, CELULAR = 5, BOLSA = 6, PASTEL = 7;
     private static final double ZC = 49.5;
 
     int piel = 1, pelo = CORTO, tinte = 0x33231f, tela = 0xc8503c, ropa = 0x40485c, pantalon = 0x34508c, zapato = 0xeeeaf2;
     /** -1 = no trae. */
     int delantal = -1, falda = -1, playera = -1;
     int barba;
-    boolean lentes, negros, audifonos, mochila, mujer;
+    boolean lentes, negros, audifonos, mochila, mujer, fiesta;
 
     // pose
     double cadera, avance, inclina, cabezaGiro, cabezaBaja;
@@ -155,8 +155,26 @@ final class Persona {
             v.caja(x - .4, y - .2, z - 1.4, x + 1, y + 12, z + 7.4, 0xf4ecd8);
         } else if (o == CELULAR) {
             v.caja(x + 1, y - 1.5, z, x + 2, y + 2.5, z + 7, 0x26222e);
+        } else if (o == PASTEL) {
+            pastel(v, x + 5, y + 6, z + 1, 1, true);
         } else if (o == BOLSA) {
             v.caja(x - 3, y - 2.5, z - 12, x + 4, y + 2.5, z - 2, 0xd8a468);
+        }
+    }
+
+    static void pastel(Volumen v, double x, double y, double z, double e, boolean prendidas) {
+        v.cilindro(x, y, z, z + 1, 9.5 * e, 10 * e, 0xd8d0d8, 0xf4eef2);
+        v.cilindro(x, y, z + 1, z + 7 * e, 7.6 * e, 7.6 * e, 0xff9ab8, 0xfff2f4);
+        v.cilindro(x, y, z + 3.2 * e, z + 4.6 * e, 7.8 * e, 7.8 * e, 0xfff2f4, 0xfff2f4);
+        for (int i = 0; i < 6; i++) v.bola(x + Math.cos(i * 1.047) * 5.8 * e, y + Math.sin(i * 1.047) * 5.8 * e, z + 7.4 * e, 1.3 * e, 0xe83c58);
+        int[] c = {0x58b4f0, 0xffd048, 0x78d088};
+        for (int i = 0; i < 3; i++) {
+            double a = i * 2.094 + .5, cx = x + Math.cos(a) * 2.8 * e, cy = y + Math.sin(a) * 2.8 * e;
+            v.cilindro(cx, cy, z + 7 * e, z + 12.5 * e, .9 * e, .9 * e, c[i], c[i]);
+            if (!prendidas) continue;
+            v.brilla = true;
+            v.elipse(cx, cy, z + 14.4 * e, 1.1 * e, 1.1 * e, 2 * e, 0xffe070);
+            v.brilla = false;
         }
     }
 
@@ -203,6 +221,12 @@ final class Persona {
         if (audifonos) v.elipse(hx, 0, z, 12.7, 13, 13, 0xffe4ee, new Volumen.Tela() {
             public int color(double X, double Y, double zz) { return Math.abs(X * c + Y * s) < .11 && zz > 0 ? 0xffe4ee : -1; }
         });
+        if (fiesta) {
+            v.parte(g + 12);
+            v.cilindro(hx, 0, z + 10.5, z + 24, 6, .4, tela, tela);
+            v.bola(hx, 0, z + 24.5, 2, 0xfff0a0);
+            v.parte(g + 7);
+        }
         if (pelo == PELON) return;
         final boolean tapa = pe == GORRA || pe == GORRO;
         v.elipse(hx - .4 * c, -.4 * s, z + .5, 11.6, 12, 11.9, t, new Volumen.Tela() {
