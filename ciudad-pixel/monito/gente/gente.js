@@ -6,9 +6,11 @@ const li=c=>(c/=255)<=.04045?c/12.92:((c+.055)/1.055)**2.4,si=c=>255*(c<=.003130
 const lab=([r,v,b])=>{r=li(r);v=li(v);b=li(b);const x=f((.4124*r+.3576*v+.1805*b)/.95047),y=f(.2126*r+.7152*v+.0722*b),z=f((.0193*r+.1192*v+.9505*b)/1.08883);return[116*y-16,500*(x-y),200*(y-z)]};
 const rgb=([L,a,b])=>{const y=(L+16)/116,X=g(a/500+y)*.95047,Y=g(y),Z=g(y-b/200)*1.08883;return[3.2406*X-1.5372*Y-.4986*Z,-.9689*X+1.8758*Y+.0415*Z,.0557*X-.204*Y+1.057*Z].map(c=>Math.min(255,Math.max(0,si(Math.max(0,c)))))};
 const hex=h=>Array.isArray(h)?h:[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
-const PARTES=['cabeza','arriba','abajo','tenis'],Gente={base:'',datos:null,hojas:new Map(),MUJER,ESC,PARTES,lab,rgb};
-Gente.abre=async base=>{Gente.base=base;Gente.datos=await fetch(base+'catalogo.json').then(r=>r.json());return Gente};
+const PARTES=['cabeza','arriba','abajo','tenis'],LLEVA={cel:'celular',scel:'celular',bebe:'taza',toma:'refresco',come:'palomitas',pesa:'pesas',guit:'guitarra',copa:'copa',scopa:'copa',pizza:'rebanada',taco:'taco',cela:'celular',bebea:'taza',tomaa:'refresco',comea:'palomitas',copaa:'copa',scopaa:'copa'},Gente={base:'',datos:null,hojas:new Map(),cosas:{},MUJER,ESC,PARTES,LLEVA,lab,rgb};
 const nom=(p,n,s)=>p+'-'+n+'-'+s;
+const tabla=pal=>{const l=new Uint8Array((pal.length+1)*12);pal.forEach(([c],i)=>{for(let s=0;s<4;s++)for(let k=0;k<3;k++)l[(i+1)*12+s*3+k]=Math.min(255,c[k]*LUZ[s])});return l};
+// abre el catalogo y trae de una vez las cosas que se llevan en la mano, que son chicas
+Gente.abre=async base=>{Gente.base=base;Gente.datos=await fetch(base+'catalogo.json').then(r=>r.json());await Promise.all(Object.keys(Gente.datos).filter(k=>k.startsWith('cosa-')).map(async k=>{const d=Gente.datos[k];Gente.cosas[k.slice(5)]={...d,h:await Gente.hoja(k),p:'cosa',lut:tabla(d.pal)}}));return Gente};
 // trae una hoja y guarda solo sus dos canales
 Gente.hoja=n=>{if(!Gente.hojas.has(n))Gente.hojas.set(n,new Promise((ok,no)=>{const i=new Image();i.onerror=()=>{Gente.hojas.delete(n);no(new Error(n))};i.onload=()=>{const c=document.createElement('canvas');c.width=i.width;c.height=i.height;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(i,0,0);const d=x.getImageData(0,0,c.width,c.height).data,o=new Uint16Array(c.width*c.height);for(let k=0,j=0;k<o.length;k++,j+=4)o[k]=d[j]|d[j+1]<<8;c.width=0;ok({w:i.width,d:o})};i.src=Gente.base+n+'.webp'}));return Gente.hojas.get(n)};
 class Persona{
@@ -26,7 +28,7 @@ class Persona{
   // un cuadro ya armado: {c, x, y} con x,y desde el punto entre los pies
   cuadro(pose,parpadea,solo){
     const k=pose+(parpadea?'*':'')+(solo||'');let o=this.cua.get(k);if(o)return o;
-    const P=solo?this.P.filter(z=>z.p===solo):this.P,R=P.map(z=>z.poses[pose]);let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const r of R){x0=Math.min(x0,r[4]);y0=Math.min(y0,r[5]);x1=Math.max(x1,r[4]+r[2]);y1=Math.max(y1,r[5]+r[3])}
+    const co=!solo&&Gente.cosas[LLEVA[pose.replace(/\d+$/,'')]+'-'+this.sexo],P=solo?this.P.filter(z=>z.p===solo):co?[...this.P,co]:this.P,R=P.map(z=>z.poses[pose]);let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const r of R){x0=Math.min(x0,r[4]);y0=Math.min(y0,r[5]);x1=Math.max(x1,r[4]+r[2]);y1=Math.max(y1,r[5]+r[3])}
     x0-=3;y0-=3;x1+=3;y1+=3;const W=x1-x0,H=y1-y0,N=W*H,z=new Uint8Array(N),img=new ImageData(W,H),d=img.data;
     P.forEach((q,n)=>{const[sx,sy,w,h,ox,oy]=R[n],lut=parpadea&&q.luP||q.lut,D=q.h.d,SW=q.h.w;for(let j=0;j<h;j++){let a=(sy+j)*SW+sx,b=(oy-y0+j)*W+ox-x0;for(let i=0;i<w;i++,a++,b++){const v=D[a],c=v&255,e=v>>8;if(c&&e>z[b]){z[b]=e;const t=(c>>2)*12+(c&3)*3,u=b*4;d[u]=lut[t];d[u+1]=lut[t+1];d[u+2]=lut[t+2]}}}});
     // lineas donde una parte tapa a otra, y contorno oscuro

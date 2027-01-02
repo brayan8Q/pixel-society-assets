@@ -11,7 +11,7 @@ def corre(J,F):
 def baila(J,F,tipo=0):
     a=2*np.pi*F; s=np.sin(a); c=np.cos(a); o=quieto(J,tuerce=.28*s,voltea=-.2*s,baja=.6+1.3*abs(c),echa=.05); 
     o['piei']=(1.2*max(0,s),.6,1.5*max(0,s)); o['pied']=(1.2*max(0,-s),-.6,1.5*max(0,-s)); o['gi']=.3*max(0,s); o['gd']=.3*max(0,-s)
-    o.update(manos(J,(6+1.5*s,8.5,31+6*s),(6-1.5*s,-8.5,31-6*s)) if tipo==0 else manos(J,(3+2*s,9,42+2*c),(3-2*s,-9,42+2*c)) if tipo==1 else manos(J,(8+2*s,5,26+2*c),(8-2*s,-5,26+2*c))); return o
+    o.update(manos(J,(6+1.5*s,8.5,31+6*s),(6-1.5*s,-8.5,31-6*s)) if tipo==0 else manos(J,(2+2*s,17,40+2*c),(2-2*s,-17,40+2*c)) if tipo==1 else manos(J,(8+2*s,5,26+2*c),(8-2*s,-5,26+2*c))); return o
 def lista(J):
     """nombre: (postura, vista)"""
     FR,AT=.2,-np.pi/2; L={}
@@ -19,12 +19,28 @@ def lista(J):
     L['qf']=(quieto(J),FR); L['qa']=(quieto(J),AT)
     for n in range(4): w=np.sin(n/4*2*np.pi); L['hola%d'%n]=(quieto(J,**{**manos(J,(1.2,10.6,19.5),(3.,-13.5-2.4*w,41.5-.6*abs(w))),'asiente':-.12}),FR)
     for n in range(4): w=np.sin(n/4*2*np.pi); L['habla%d'%n]=(quieto(J,**{**manos(J,(6.5+w,8.,23+1.5*w),(6.5-w,-8.,24.5-1.5*w)),'asiente':-.06+.05*w}),FR); L['hablaa%d'%n]=(quieto(J,**{**manos(J,(6.5+w,8.,23+1.5*w),(6.5-w,-8.,24.5-1.5*w)),'asiente':-.06+.05*w}),AT)
-    for n in range(2): L['cel%d'%n]=(quieto(J,**{**manos(J,(8.4,2.6,26.+.3*n),(8.6,-2.2,27.)),'asiente':.1}),FR)
+    def dos(nombre,o): L[nombre[0]+'%d'%nombre[1]]=(o,FR); L[nombre[0]+'a%d'%nombre[1]]=(dict(o),AT)
+    for n in range(2): dos(('cel',n),quieto(J,**{**manos(J,(1.2,10.6,19.5),(8.2,-3.4,27.2+.25*n)),'asiente':.1})); L['scel%d'%n]=(sentado(J,d=(8.2,-3.4,26.4+.25*n),asiente=.1),FR)
     for n in range(4): w=np.sin(n/4*2*np.pi); L['trab%d'%n]=(quieto(J,**{**manos(J,(8.8+.8*w,5.,22.5+w),(8.8-.8*w,-5.,22.5-w)),'asiente':.06}),FR); L['traba%d'%n]=(quieto(J,**{**manos(J,(8.8+.8*w,5.,22.5+w),(8.8-.8*w,-5.,22.5-w)),'asiente':.06}),AT)
     L['sf']=(sentado(J),FR); L['sa']=(sentado(J),AT)
     L['bebe0']=(sentado(J,d=(8.5,-4.5,23)),FR); L['bebe1']=(sentado(J,d=(8.6,-2.4,31.5),asiente=-.16),FR); L['bebea0']=(sentado(J,d=(8.5,-4.5,23)),AT); L['bebea1']=(sentado(J,d=(8.6,-2.4,31.5),asiente=-.16),AT)
     for n in range(2): L['tecla%d'%n]=(sentado(J,i=(9.4,3.6,22.4+.8*n),d=(9.4,-3.6,23.2-.8*n),asiente=.05),FR); L['teclaa%d'%n]=(sentado(J,i=(9.4,3.6,22.4+.8*n),d=(9.4,-3.6,23.2-.8*n),asiente=.05),AT)
+    for n in range(4): w=np.sin(n/4*2*np.pi); L['splat%d'%n]=(sentado(J,i=(8.,6.+w,19.5+1.5*w),d=(8.5,-6.,21.-1.5*w),asiente=-.06+.05*w),FR); L['splata%d'%n]=(sentado(J,i=(8.,6.+w,19.5+1.5*w),d=(8.5,-6.,21.-1.5*w),asiente=-.06+.05*w),AT)
+    for n in range(4): w=np.sin(n/4*2*np.pi); L['guit%d'%n]=(quieto(J,**{**manos(J,(8.4,9.5,27.5+.4*w),(8.8,-4.8,21.4+2.2*w)),'asiente':-.02+.08*abs(w),'baja':.5+.7*abs(w),'echa':-.05}),FR)
+    for n in range(2):
+        alto=(8.4,-5.,24.5) if n==0 else (10.,-1.5,35.)
+        for q in('toma','copa'): dos((q,n),quieto(J,**{**manos(J,(1.2,10.6,19.5),alto),'asiente':-.06-.1*n}))
+        dos(('come',n),quieto(J,**{**manos(J,(7.6,5.2,24.2),(8.4,-4.,25.5) if n==0 else (10.,-1.5,35.)),'asiente':-.06}))
+        for q in('pizza','taco'): L[q+'%d'%n]=(quieto(J,**{**manos(J,(1.2,10.6,19.5),(8.6,-4.4,26.) if n==0 else (10.2,-1.8,33.4)),'asiente':-.04-.06*n}),FR)
+        dos(('scopa',n),sentado(J,d=(8.5,-4.5,23) if n==0 else (10.,-1.5,35.),asiente=-.16*n))
+    for n in range(4):   # boxeo: guardia, recto de izquierda, guardia, recto de derecha
+        g=[(7.,3.6,30.),(7.,-3.6,30.)]; g[0]=(15.5,1.6,31.) if n==1 else g[0]; g[1]=(15.5,-1.6,31.) if n==3 else g[1]
+        dos(('box',n),quieto(J,**{**manos(J,*g),'tuerce':{1:-.3,3:.3}.get(n,0),'baja':.9,'echa':.1,'piei':(2.2,.8,0),'pied':(-2.2,-.8,0),'codoi':(-.2,1,-.6),'codod':(-.2,-1,-.6)}))
     for n in range(8): L['baila%d'%n]=(baila(J,n/8),FR); L['brazos%d'%n]=(baila(J,n/8,1),FR); L['bailaa%d'%n]=(baila(J,n/8,2),AT)
     for n in range(8): L['corre%d'%n]=(corre(J,n/8),FR); L['correa%d'%n]=(corre(J,n/8),AT)
     for n in range(4): w=(1-np.cos(n/4*2*np.pi))/2; L['pesa%d'%n]=(quieto(J,**{**manos(J,(6.+2*w,8.5,20+11*w),(6.+2*w,-8.5,20+11*w)),'baja':.4}),FR)
+    for k,(o,v) in L.items():
+        if v==FR: o['voltea']=o.get('voltea',0)+(.3 if k not in('bebe1','toma1','come1','copa1','scopa1','pizza1','taco1') else .05); o['asiente']=o.get('asiente',-.06)-.15
     return L
+LLEVA={'cel':'celular','scel':'celular','bebe':'taza','toma':'refresco','come':'palomitas','pesa':'pesas','guit':'guitarra','copa':'copa','scopa':'copa','pizza':'rebanada','taco':'taco'}   # que lleva en la mano cada postura
+LLEVA.update({k+'a':v for k,v in LLEVA.items() if k in('cel','bebe','toma','come','copa','scopa')})

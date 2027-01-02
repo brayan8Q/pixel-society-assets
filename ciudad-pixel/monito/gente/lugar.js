@@ -2,9 +2,11 @@
 (function(G){
 const PASO=18.6*.7071*4.4,CICLO=.62;                 // lo que avanza un ciclo del paso, para que los pies no patinen
 const LADO={dr:['',1],dl:['',-1],ur:['a',1],ul:['a',-1]};
-// por accion: cuadro de frente, cuadro de espaldas, cuantos y que tan rapido
-const ACC={camina:['cf','ca',12,0],corre:['corre','correa',8,8/.5],quieto:['qf','qa',1,0],sienta:['sf','sa',1,0],bebe:['bebe','bebea',2,0],tecla:['tecla','teclaa',2,5],habla:['habla','hablaa',4,3.4],trabaja:['trab','traba',4,4.5],hola:['hola','hola',4,7],cel:['cel','cel',2,1.6],baila:['baila','bailaa',8,8/.95],brazos:['brazos','brazos',8,8/.95],pesa:['pesa','pesa',4,2.6]};
-const SOLO_FRENTE=new Set(['hola','cel','brazos','pesa']),UNO=new Set(['quieto','sienta']);
+// por accion: cuadro de frente, cuadro de espaldas (o nada si solo hay de frente), cuantos cuadros y cuantos por segundo
+const ACC={camina:['cf','ca',12,0],corre:['corre','correa',8,16],quieto:['qf','qa',1,0],sienta:['sf','sa',1,0],tecla:['tecla','teclaa',2,5],habla:['habla','hablaa',4,3.4],trabaja:['trab','traba',4,4.5],hola:['hola',,4,7],cel:['cel','cela',2,1.6],baila:['baila','bailaa',8,8/.95],brazos:['brazos',,8,8/.95],pesa:['pesa',,4,2.6],box:['box','boxa',4,5.5],guit:['guit',,4,6],
+ // con velocidad negativa: casi siempre el cuadro 0 y cada tantos segundos el 1 (un trago, un bocado)
+ bebe:['bebe','bebea',2,-3.4],toma:['toma','tomaa',2,-4.2],copa:['copa','copaa',2,-4.6],scopa:['scopa','scopaa',2,-4.],come:['come','comea',2,-2.2],pizza:['pizza',,2,-2.6],taco:['taco',,2,-2.4],scel:['scel',,2,1.6],splat:['splat','splata',4,3.4]};
+const UNO=new Set(['quieto','sienta']),SENTADO=new Set(['sienta','tecla','bebe','scel','splat','scopa']);
 const ejes=(x,y)=>[x+2*y,2*y-x],punto=(a,b)=>[(a-b)/2,(a+b)/4];
 class Lugar{
   constructor(fondo,datos={}){this.fondo=fondo;this.esc=datos.esc||.68;this.tapas=(datos.tapas||[]).map(t=>({...t}));this.gente=[];this.t=0;this.chispas=[];this.cam={x:450,y:800,w:900}}
@@ -27,7 +29,7 @@ class Lugar{
     for(const c of this.chispas){c.t+=dt;c.x+=c.vx*dt;c.y+=c.vy*dt}this.chispas=this.chispas.filter(c=>c.t<c.v);
   }
   brilla(g){g.brinco=1;for(let i=0;i<20;i++){const a=i*2.4,q=26+((i*37)%30);this.chispas.push({x:g.x+Math.cos(a)*(q+14),y:g.y-20-((i*53)%135),vx:Math.cos(a)*16,vy:-14-((i*17)%24),v:.55+((i*29)%40)/100,t:0,c:['#fff6d6','#ffd86b','#ffffff','#ff9fc4'][i%4],s:1.8+(i%3)*.9})}}
-  cuadro(g){let[fr,at,n,v]=ACC[g.acc],[atras,e]=LADO[g.d];if(SOLO_FRENTE.has(g.acc))atras='';let i=g.acc==='camina'?Math.floor(g.fase*12)%12:g.acc==='bebe'?((g.n/3.2)%1<.3?1:0):Math.floor(g.n*v)%n;const k=(atras?at:fr)+(UNO.has(g.acc)?'':i);return[g.per.cuadro(k,g.parp<0&&!atras),e]}
+  cuadro(g){const[fr,at,n,v]=ACC[g.acc],[lado,e]=LADO[g.d],atras=lado&&at,i=g.acc==='camina'?Math.floor(g.fase*12)%12:v<0?((g.n/-v)%1<.28?1:0):Math.floor(g.n*v)%n;return[g.per.cuadro((atras?at:fr)+(UNO.has(g.acc)?'':i),g.parp<0&&!atras),e]}
   dibuja(c,W,H){
     const k=this.cam,z=W/k.w,ox=Math.min(900-k.w/2,Math.max(k.w/2,k.x)),oy=k.y,E=this.esc;this.vista=[z,W/2-ox*z,H/2-oy*z];c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.setTransform(z,0,0,z,W/2-ox*z,H/2-oy*z);c.drawImage(this.fondo,0,0,900,1600);
     const L=[...this.tapas.filter(t=>t.c).map(t=>({y:t.y,t})),...this.gente.filter(g=>g.per.P&&g.ver>0).map(g=>({y:g.y+(g.hondo||0),g}))].sort((a,b)=>a.y-b.y);
@@ -36,5 +38,5 @@ class Lugar{
     for(const q of this.chispas){const r=1-q.t/q.v,s=q.s*(.4+r*.6);c.globalAlpha=Math.min(1,r*1.8);c.fillStyle=q.c;c.fillRect(q.x-s/2,q.y-s*1.5,s,s*3);c.fillRect(q.x-s*1.5,q.y-s/2,s*3,s)}c.globalAlpha=1;
   }
 }
-Object.assign(G,{Lugar,LUGAR:{ejes,punto,PASO,CICLO,ACC}});
+Object.assign(G,{Lugar,LUGAR:{ejes,punto,PASO,CICLO,ACC,SENTADO}});
 })(window);
