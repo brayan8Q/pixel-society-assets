@@ -20,7 +20,7 @@ abstract class Interior {
     static final int ESPERA = 0, PLATICA = 1, CELULAR = 2, TELE = 3, COME = 4, COMPU = 5, COCINA = 6, DUERME = 7, CORRE = 8, PESAS = 9, PRESS = 10, BOXEA = 11,
             BICI = 12, YOGA = 13, PELI = 14, PIDE = 15, ATIENDE = 16, TAQUEA = 17, CORTA = 18, CORTADO = 19, REVISTA = 20, MIRA = 21, ESPEJO = 22, PROBADOR = 23,
             BAILA = 24, DJ = 25, BRINDA = 26, ASA = 27, AGARRADO = 28, NIEVE = 29, PATOS = 30, PERRO = 31, SIENTA = 32, ENTRENA = 33, TROTA = 34, COLUMPIO = 35,
-            JUEGA = 36, PIANO = 37, TINA = 38, HAMACA = 39, PINATA = 40, ADMIRA = 41, HOJEA = 42, TOCA = 43, DOMINO = 44, COCTEL = 45;
+            JUEGA = 36, PIANO = 37, TINA = 38, HAMACA = 39, CANTA = 40, ADMIRA = 41, HOJEA = 42, TOCA = 43, BILLAR = 44, COCTEL = 45, BATERIA = 46, AMASA = 47;
 
     final double LX, LY, alto;
     final int OX, OY;
@@ -74,6 +74,7 @@ abstract class Interior {
         piso = new boolean[w * h];
         q = new Volumen(w, h, .5);
         vivo = new Volumen(w, h, .5);
+        q.fino = vivo.fino = true;
         v = q;
         r = new Random(semilla);
         cols = (int) Math.ceil(lx / 8);
@@ -977,6 +978,20 @@ abstract class Interior {
         foco(pared == IZQ ? 16 : m, pared == IZQ ? m : 16, h, c, ancho * tam * .7 + 50, .5, cuando);
     }
 
+    /** Letrero de caja de luz, para las paredes claras: letras prendidas sobre una placa oscura. */
+    void placa(int pared, double a, double z, final double tam, final String s, final int fondo, final int marco, final int c) {
+        final double n = s.length() * 6 - 1, an = n * tam + 14, al = 7 * tam + 12;
+        obj();
+        v.brilla = true;
+        pega(pared, a, z, an, al, 0, 4, oscuro(marco, .3), (u, w) -> {
+            double x = u * an, y = w * al;
+            return x < 2 || y < 2 || x > an - 2 || y > al - 2 ? marco : rotulo(s, (x - 7) / tam, (y - 6) / tam) ? c : fondo;
+        });
+        v.brilla = false;
+        foco(pared == IZQ ? 22 : a + an / 2, pared == IZQ ? a + an / 2 : 22, z, c, an * .7 + 40, .55, DE_NOCHE);
+        for (int i = 0; i < 3; i++) halo(pared == IZQ ? 4 : a + an * (.2 + .3 * i), pared == IZQ ? a + an * (.2 + .3 * i) : 4, z + al / 2, c, an * .26, .16, DE_NOCHE);
+    }
+
     /** Cuadro o cartel con marco. */
     void cuadro(int pared, double a, double z, final double ancho, final double al, final int marco, final Dibujo d) {
         cuelga(pared, a, z, ancho, al, 2.4, marco, (u, w) -> u * ancho < 2 || (1 - u) * ancho < 2 || w * al < 2 || (1 - w) * al < 2 ? marco : d.color(u, w));
@@ -1451,6 +1466,22 @@ abstract class Interior {
                     p.sonrie = true;
                 }
                 break;
+            case AMASA:
+                c = ciclo(6, a);
+                if (c < .4) {
+                    double k = Math.sin(t * 7);
+                    mano(p, 0, 15 + 2 * k, -5, 33 - k, 1);
+                    mano(p, 1, 15 - 2 * k, 5, 33 + k, 1);
+                    p.cabezaBaja = .9;
+                    p.cadera -= Math.abs(k) * .8;
+                } else {
+                    double k = (c - .4) / .6 * 2 % 1, m = 4 * k * (1 - k);
+                    mano(p, 0, 10, -8, 45 - 6 * m, 1);
+                    mano(p, 1, 10, 8, 45 - 6 * m, 1);
+                    p.cabezaBaja = -1.2 * m;
+                    p.sonrie = true;
+                }
+                break;
             case CORTA:
                 boolean silla = false;
                 for (Puesto o : puestos) if (o.que == CORTADO && Math.abs(o.x - s.en.x) < 5 && o.quien != null && o.quien.via == null) silla = true;
@@ -1574,19 +1605,23 @@ abstract class Interior {
                 p.sonrie = true;
                 p.habla = ciclo(9, a) < .6 && ciclo(.7, a) < .6;
                 break;
-            case DOMINO: {
-                p.sentado(f);
-                if (f < .9) break;
-                c = ciclo(7, a);
-                double m = suave(.5, .58, c) * (1 - suave(.66, .74, c));
-                mano(p, 0, 12 + 7 * m, -5 + 3 * m, 28 + 5 * Math.sin(m * PI), 1);
-                mano(p, 1, 11, 6, 28, 1);
-                p.cabezaBaja = c < .5 ? .7 : 0;
-                p.cabezaGiro = c < .5 ? 0 : .5 * onda(.2, a);
-                p.sonrie = c > .6;
-                p.habla = c > .75 && ciclo(.35, a) < .5;
+            case BILLAR:
+                if (tirando(s)) {
+                    double u = t % 6, k = u < 3.6 ? 2.4 * Math.sin(u * 5) : u < 3.8 ? 6 : u < 4.6 ? 5 : 2;
+                    mano(p, 0, -1 + k, -8, 27, 1);
+                    mano(p, 1, 14, 2, 27, 1);
+                    p.inclina = 3.4;
+                    p.cadera -= 2;
+                    p.cabezaBaja = .6;
+                    p.sonrie = u > 4.4;
+                } else {
+                    mano(p, 0, 8, -9, 32, f);
+                    mano(p, 1, 3, 10, 19, f);
+                    p.cabezaGiro = .4 * onda(.14, a);
+                    p.habla = ciclo(5, a) < .3 && ciclo(.4, a) < .5;
+                    p.sonrie = ciclo(7, a) > .5;
+                }
                 break;
-            }
             case COCTEL: {
                 c = ciclo(8, a);
                 double m = c < .55 ? 1 : 0, k = Math.sin(t * 21) * m;
@@ -1640,13 +1675,24 @@ abstract class Interior {
                 p.pies[0][0] = 3 * f;
                 p.sonrie = true;
                 break;
-            case PINATA: {
-                double k = ciclo(1.5, a), m = suave(.1, .3, k) * (1 - suave(.45, .75, k));
-                mano(p, 0, 6 + 8 * m, -3 - 5 * (1 - m), 38 + 6 * m, f);
-                mano(p, 1, 7 + 8 * m, 2 - 5 * (1 - m), 36 + 6 * m, f);
-                p.inclina = 2 * m;
-                p.cabezaBaja = -1;
-                p.cerrados = true;
+            case CANTA: {
+                double b = Math.sin(t * 3.5 + a);
+                mano(p, 0, 9.5, -3, 42, f);
+                mano(p, 1, 6, 15 + 2 * b, 30 + 10 * suave(.5, .7, ciclo(8, a)) + 3 * b, f);
+                p.cadera -= 1.2 * Math.abs(b);
+                p.cabezaGiro = .3 * onda(.16, a);
+                p.cabezaBaja = -.5;
+                p.cerrados = ciclo(8, a) > .6;
+                p.habla = ciclo(.8, a) < .6;
+                break;
+            }
+            case BATERIA: {
+                p.sentado(f);
+                if (f < .9) break;
+                double b = Math.sin(t * 9), golpe = Math.sin(t * 18);
+                mano(p, 0, 12, -9 + 3 * Math.sin(t * 2.2), 33 + 5 * Math.max(0, b), 1);
+                mano(p, 1, 12, 7 + 5 * Math.sin(t * 1.3), 33 + 4 * Math.max(0, golpe), 1);
+                p.cabezaBaja = .5 * Math.abs(b);
                 p.sonrie = true;
                 break;
             }
@@ -1665,7 +1711,20 @@ abstract class Interior {
     }
 
     /** Lo que se come y se toma en este lugar. */
-    int comida = Persona.TACO, bebida = Persona.VASO;
+    int comida = Persona.PIZZA, bebida = Persona.VASO;
+
+    /** Guitarras de rock en vez de acusticas. */
+    boolean electrica;
+
+    /** En el billar tira uno a la vez. */
+    private boolean tirando(Ser s) {
+        int n = 0, yo = 0;
+        for (Ser o : gente) if (o.en != null && o.en.que == BILLAR && o.via == null) {
+            if (o == s) yo = n;
+            n++;
+        }
+        return n > 0 && (int) (t / 6) % n == yo && t % 6 > 1.2;
+    }
 
     private void utileria(Ser s, Persona p, Puesto u, double x, double y, double z, double giro) {
         if (u.que == PRESS) {
@@ -1677,6 +1736,18 @@ abstract class Interior {
         } else if (u.que == TOCA) {
             obj(x, y, z, giro, E);
             int m = s.cosa == 0 ? 0xc87838 : s.cosa;
+            if (electrica) {
+                m = s.cosa == 0 ? ((int) (s.fase * 9) & 1) == 0 ? 0xe83050 : 0x38b8e8 : s.cosa;
+                v.lustre = .5;
+                v.elipse(10, -3, 23, 2, 6.4, 5, m);
+                v.tubo(new double[]{10, 1, 26}, new double[]{9.6, 6.5, 31}, 2.2, 1.2, m);
+                v.tubo(new double[]{10, 2, 22}, new double[]{10, 8, 24}, 2.2, 1.2, m);
+                v.lustre = 0;
+                caja(11.6, -5, 21.6, 12.4, 1.5, 24.4, 0xf8f4ee);
+                v.tubo(new double[]{11.4, 2, 25.4}, new double[]{9.5, 20, 34}, 1, .8, 0xe8b870);
+                caja(8.6, 19, 33, 10.4, 25, 36, m);
+                return;
+            }
             v.elipse(10, -2, 24, 3, 6.6, 5.6, m);
             v.elipse(10, 4.5, 26.5, 2.8, 4.6, 4.2, claro(m, .1));
             v.bola(12.6, 1, 25, 1.7, 0x3a2018);
@@ -1692,18 +1763,35 @@ abstract class Interior {
         } else if (u.que == CORTADO) {
             obj(x, y, z, giro, E);
             v.elipse(4, 0, 22, 12.5, 12, 13, 0xf0f2f8, (a, b, c) -> c < -.55 ? -1 : Math.abs(b * 7 - Math.rint(b * 7)) < .16 ? 0xb8c4dc : 0xf0f2f8);
-        } else if (u.que == COME && comida == Persona.TACO) {
+        } else if (u.que == COME && (comida == Persona.PIZZA || comida == Persona.TACO)) {
             obj(x, y, 33, giro, 1);
             v.cilindro(25, 0, 0, 1, 7, 8, 0xe8dcd0, 0xf8f2ea);
-            for (int i = 0; i < 2; i++) v.elipse(25, -3 + i * 5, 2.4, 4.6, 1.8, 2.6, 0xf0c468);
+            if (comida == Persona.TACO) for (int i = 0; i < 2; i++) v.elipse(25, -3 + i * 5, 2.4, 4.6, 1.8, 2.6, 0xf0c468);
+            else
+            Persona.rebanada(v, 20, 0, 1);
         } else if (u.que == TINA || u.que == HAMACA) {
             return;
-        } else if (u.que == PINATA) {
+        } else if (u.que == CANTA) {
             obj(x, y, z, giro, E);
-            double k = ciclo(1.5, s.fase), m = suave(.1, .3, k) * (1 - suave(.45, .75, k));
             double[] h = p.manos[0];
-            v.tubo(new double[]{h[0] - 2, h[1], h[2] - 3}, new double[]{h[0] + 4 + 15 * m, h[1] - 3 * (1 - m), h[2] + 24 - 9 * m}, 1.3, 1.5, 0xe8b860);
-            caja(-.5, 0, 0, 0, .5, .5, 0xe8b860);
+            v.tubo(new double[]{h[0], h[1], h[2] - 3}, new double[]{h[0] - 1, h[1] + 1, h[2] + 4}, .9, 1.1, 0x23212b);
+            v.bola(h[0] - 1.2, h[1] + 1.2, h[2] + 5.6, 2, 0xc8ccd8);
+        } else if (u.que == BILLAR) {
+            obj(x, y, z, giro, E);
+            double[] h = p.manos[0], k = p.manos[1];
+            if (tirando(s)) v.tubo(new double[]{h[0] - 7, h[1] - 1, h[2] + 1.5}, new double[]{k[0] + 13, k[1] - 1.5, k[2] + 1.6}, 1, .6, 0xe0b070);
+            else {
+                v.tubo(new double[]{h[0] + 1, h[1], 0}, new double[]{h[0] + 1, h[1], 24}, 1.2, 1, 0x4a2c34);
+                v.tubo(new double[]{h[0] + 1, h[1], 24}, new double[]{h[0] + 1, h[1], 54}, .9, .6, 0xe0b070);
+            }
+        } else if (u.que == BATERIA) {
+            obj(x, y, z, giro, E);
+            for (int i = 0; i < 2; i++) v.tubo(p.manos[i], new double[]{p.manos[i][0] + 10, p.manos[i][1] * .7, p.manos[i][2] - 1}, .6, .5, 0xe8c080);
+        } else if (u.que == AMASA) {
+            obj(x, y, z, giro, E);
+            double c = ciclo(6, s.fase), k = (c - .4) / .6 * 2 % 1;
+            if (c < .4) v.elipse(19, 0, 30.5, 5 + 8 * c, 7 + 8 * c, 3 - 3 * c, 0xfbe6c0);
+            else v.elipse(12, 0, 47 + 110 * k * (1 - k), 10, 10, 1.3, 0xfbe6c0, (a, b, h) -> Math.hypot(a, b) > .82 ? 0xfff4dc : 0xfbe6c0);
         } else if (u.que == DUERME) {
             obj(x, y, z, giro, E);
             v.acuesta(tumba);

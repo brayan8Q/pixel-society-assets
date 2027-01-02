@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>El monito</title>
+<meta name="claude:search" content="Un personaje de pixel art que vive solo dentro de una boutique rosa: camina, mira la ropa, parpadea y saluda. Se le cambia la parte de arriba, el pantalón y los tenis tocando cada prenda, de día o de noche. También: probador, clóset, avatar, tamagotchi.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700&family=Jersey+10&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e9bdb6,#2b0f1f);--ink:light-dark(#43122a,#ffe9e4);--card:light-dark(#fff3ee,#45182f);--op:light-dark(#f7ddd6,#5c2541);--vino:light-dark(#8f2348,#ff9dbb);--sobre:light-dark(#fff3ee,#2b0f1f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1{font:400 44px/.9 "Jersey 10",Figtree,monospace;margin:0}
+p{margin:0}
+button{font:inherit;color:inherit;border:0;cursor:pointer}
+:focus-visible{outline:3px solid var(--vino);outline-offset:2px}
+.todo{display:grid;grid-template-rows:auto;max-width:1240px;margin:auto}
+.foro{position:relative;height:clamp(330px,56svh,640px);background:#e7c7c0;overflow:hidden}
+#foro{width:100%;height:100%;display:block;cursor:pointer;touch-action:manipulation}
+#hora{position:absolute;inset:12px 12px auto auto;min-height:44px;padding:8px 14px;border-radius:10px;background:var(--card);font-weight:700}
+#carga{position:absolute;inset:0;display:grid;place-items:center;font-weight:700;color:#43122a;background:#e7c7c0}
+.ropa{background:var(--card);padding:16px 16px 24px;display:grid;gap:12px;align-content:start}
+.cab{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between}
+.btn{min-height:44px;padding:8px 16px;border-radius:10px;background:var(--op);font-weight:700}
+.btn[aria-pressed=true],.fuerte{background:var(--vino);color:var(--sobre)}
+.tabs{display:grid;grid-template-columns:1.35fr 1fr 1fr 1fr;gap:6px}
+.tabs .btn{padding-inline:2px;text-align:center;font-size:15px}
+.ops{display:flex;gap:8px;overflow-x:auto;padding:3px 3px 10px;margin:-3px}
+.op{flex:none;width:104px;padding:6px 4px 10px;border-radius:12px;background:var(--op);display:grid;justify-items:center;align-content:start;gap:4px;font-size:13px;line-height:1.2;font-weight:600;text-align:center}
+.op canvas{width:88px;height:88px;display:block}
+.op[aria-pressed=true]{outline:3px solid var(--vino);outline-offset:-1px}
+#puesto{font-weight:600;min-height:2.9em}
+@media(min-width:860px){
+.todo{grid-template-columns:minmax(0,1.15fr) minmax(360px,1fr);min-height:100svh;align-items:stretch}
+.foro{height:min(100svh,860px);position:sticky;top:0}
+.ropa{padding:28px}h1{font-size:52px}
+.ops{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));overflow:visible}.op{width:auto}}
+</style>
+</head>
+<body>
+<main class="todo">
+<section class="foro"><canvas id="foro" role="img" aria-label="El monito dentro de la boutique Velvet. Tócalo y te saluda."></canvas><button id="hora" type="button"></button><div id="carga" role="status">Abriendo la boutique…</div></section>
+<section class="ropa">
+<div class="cab"><h1>El monito</h1><button class="btn fuerte" id="azar" type="button">Sorpréndeme</button></div>
+<p id="puesto" aria-live="polite"></p>
+<div class="tabs" id="tabs"></div>
+<div class="ops" id="ops"></div>
+</section>
+</main>
+<script src="mono.js"></script>
+<script src="escena.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),quieto=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const ROPA={
+ torso:['Sudadera negra','Chamarra de mezclilla','Chamarra acolchada','Sudadera morada','Jersey 13','Suéter tejido','Chamarra varsity','Gabardina','Playera tie-dye','Chamarra deportiva'],
+ abajo:['Jogger gris','Jeans negros','Cargo oliva','Short negro','Short deportivo','Jeans anchos','Pantalón caqui',null,'Jeans rotos','Pants deportivo'],
+ tenis:['Tenis altos rojos','Runners rosas','Tenis blancos','Tenis negros','Tenis altos azules','Lona verde','Lona negra','Botas cafés','Tenis naranjas','Runners blancos']};
+const CONJ=['Diario','Mezclilla','Invierno','Calle','Cancha','Otoño','Universidad','Elegante','Verano','Retro'];
+const TABS=[['conj','Conjuntos'],['torso','Arriba'],['abajo','Abajo'],['tenis','Tenis']];
+let tab='conj',E,dia,noche,esDia=(h=>h>=7&&h<19)(new Date().getHours()),r={torso:'B0',abajo:'B0',tenis:'B0'};
+try{const g=JSON.parse(localStorage.getItem('monito-ropa'));if(g&&['torso','abajo','tenis'].every(k=>/^B\d$/.test(g[k])))r=g}catch(e){}
+const trae=s=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=s});
+// puntos del piso en ejes de la cuadricula: a va a la derecha y abajo, b a la izquierda y abajo
+const punto=(a,b)=>[(a-b)/2,(a+b)/4],ejes=m=>[m.x+2*m.y,2*m.y-m.x];
+const LUGARES=[[2190,1500,'ul'],[2340,1340,'ur'],[2760,1340,'ur'],[2500,1500,'dr'],[2620,1680,'dl'],[2420,1760,'dr'],[2800,1620,'dl']];
+function vive(){
+ if(quieto)return;const q=LUGARES[Math.random()*LUGARES.length|0],[a,b]=ejes(E.m);
+ if(Math.abs(a-q[0])+Math.abs(b-q[1])<60)return E.haz({s:.4});
+ if(Math.random()<.5)E.haz({ir:punto(q[0],b)},{ir:punto(q[0],q[1])});else E.haz({ir:punto(a,q[1])},{ir:punto(q[0],q[1])});
+ E.haz({mira:q[2]},{s:1.2+Math.random()*2});if(Math.random()<.35)E.haz({mira:Math.random()<.5?'dr':'dl'},{s:1.8,saluda:1,feliz:1});
+}
+function pone(n){
+ r={...r,...n};try{localStorage.setItem('monito-ropa',JSON.stringify(r))}catch(e){}
+ if(E){E.cola=[];if(E.m.d[0]==='u')E.m.d=E.m.d[1]==='r'?'dr':'dl';if(quieto)Object.assign(E.ropa,r);else{E.viste(r);E.haz({s:1.5,feliz:0})}}pinta();
+}
+const nombre=(t,id)=>ROPA[t][id[1]]||'Pantalón negro';
+function pinta(){
+ $('puesto').textContent=nombre('torso',r.torso)+', '+nombre('abajo',r.abajo).toLowerCase()+' y '+nombre('tenis',r.tenis).toLowerCase()+'.';
+ $('tabs').replaceChildren(...TABS.map(([k,n])=>{const b=document.createElement('button');b.type='button';b.className='btn';b.id='tab-'+k;b.textContent=n;b.setAttribute('aria-pressed',k===tab);b.onclick=()=>{tab=k;pinta();$('ops').scrollLeft=0;$('tab-'+k).focus()};return b}));
+ const de=tab==='conj'?CONJ:ROPA[tab],izq=$('ops').scrollLeft;
+ $('ops').replaceChildren(...de.map((n,i)=>{if(!n)return'';const id='B'+i,b=document.createElement('button');b.type='button';b.className='op';b.id='op-'+tab+i;
+  const c=document.createElement('canvas');c.width=c.height=220;const x=c.getContext('2d');
+  if(tab==='conj'){x.imageSmoothingQuality='high';x.translate(110,212);x.scale(.6,.6);Mono.dibuja(x,{torso:id,abajo:id,tenis:id,tono:3},{v:'f',t:0})}else Mono.prenda(x,tab,id,3,220);
+  const s=document.createElement('span');s.textContent=n;b.append(c,s);b.setAttribute('aria-pressed',tab==='conj'?r.torso===id&&r.abajo===id&&r.tenis===id:r[tab]===id);
+  b.onclick=()=>{pone(tab==='conj'?{torso:id,abajo:id,tenis:id}:{[tab]:id});$('op-'+tab+i)?.focus({preventScroll:true})};return b}).filter(Boolean));$('ops').scrollLeft=izq;
+}
+function hora(){E.fondo=esDia?dia:noche;$('hora').textContent=esDia?'Ver de noche':'Ver de día'}
+$('hora').onclick=()=>{esDia=!esDia;if(E)hora()};
+$('azar').onclick=()=>{const d=[...'0123456789'].map(n=>'B'+n),q=l=>l[Math.random()*l.length|0];pone({torso:q(d),abajo:q(d.filter(n=>n!=='B7')),tenis:q(d)})};
+$('foro').onclick=()=>{if(!E)return;E.cola=[];if(E.m.d[0]==='u')E.m.d=E.m.d[1]==='r'?'dr':'dl';E.haz({s:2,saluda:1,feliz:1})};
+Promise.all([trae('piezas.webp'),fetch('piezas.json').then(q=>q.json()),trae('velvet-dia.webp'),trae('velvet-noche.webp')]).then(([im,j,d,n])=>{
+ Mono.carga(im,j);dia=d;noche=n;E=window.monito=new Escena(dia,r);const[x,y]=punto(2600,1560);E.m.x=x;E.m.y=y;E.m.d='dr';E.haz({s:.6},{s:2.2,saluda:1,feliz:1});hora();pinta();$('carga').remove();
+ const c=$('foro'),t=c.getContext('2d'),cam=E.cam;let antes=0;cam.x=x;
+ const cuadro=ms=>{
+  const k=Math.min(3,devicePixelRatio||1),W=Math.round(c.clientWidth*k),H=Math.round(c.clientHeight*k);if(c.width!==W||c.height!==H){c.width=W;c.height=H}
+  const dt=Math.min(.05,(ms-antes)/1000||0);antes=ms;if(!E.cola.length)vive();if(!quieto)E.avanza(dt);
+  cam.w=Math.max(c.clientWidth<520?400:520,0);cam.w=Math.min(900,cam.w);const alto=cam.w*H/W,f=1-Math.exp(-dt*2.2);
+  cam.x+=(E.m.x-cam.x)*(cam.ya?f:1);cam.y+=(E.m.y-alto*.16-cam.y)*(cam.ya?f:1);cam.ya=1;E.dibuja(t,W,H);requestAnimationFrame(cuadro)};
+ requestAnimationFrame(cuadro);
+}).catch(()=>{$('carga').textContent='No se pudo abrir la boutique. Recarga la página.'});
+}
+</script>
+</body>
+</html>

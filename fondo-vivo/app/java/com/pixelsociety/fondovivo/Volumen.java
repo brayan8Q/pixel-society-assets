@@ -31,6 +31,12 @@ final class Volumen {
     boolean brilla;
     /** El color se queda tal cual, sin sombrear segun hacia donde ve la cara. */
     boolean plano;
+    /** Acabado de los interiores: sombras con color, filos con luz y brillo de barniz. */
+    boolean fino;
+    /** Que tanto brilla lo pulido, de 0 a 1; solo con el acabado fino. */
+    double lustre;
+    /** Luz de relleno: con mas de 0 se ve menos sombra, como en las caras. */
+    double relleno;
     final boolean[] luce;
     /** La pantalla va en cuadritos de 16x16: aqui se apunta en cuales se dibujo algo. */
     static final int LADO = 16;
@@ -188,6 +194,9 @@ final class Volumen {
 
     void parte(int g) { grupo = (short) g; }
 
+    /** Hacia donde queda la camara, vista desde el cuerpo. */
+    double camara() { return Math.atan2(ky, kx); }
+
     /** Lo trae un poco hacia la camara, para pararse encima de algo que tapa. */
     void acerca(double d) { pw += d; }
 
@@ -204,10 +213,32 @@ final class Volumen {
     private void tinte(int c) {
         if (c == tonoDe) return;
         tonoDe = c;
+        if (fino) {
+            int b = ((c >> 16 & 255) * 3 + (c >> 8 & 255) * 6 + (c & 255)) / 10;
+            tonos[0] = Lienzo.mix(c, 0xfff8e0, .1 + b * .0009);
+            tonos[1] = c;
+            tonos[2] = tine(c, 203, 188, 228);
+            tonos[3] = tine(c, 150, 132, 188);
+            return;
+        }
         tonos[0] = tono(c, 1);
         tonos[1] = c;
         tonos[2] = tono(c, 0);
         tonos[3] = tono(c, -1);
+    }
+
+    private static int tine(int c, int r, int g, int b) {
+        return (c >> 16 & 255) * r >> 8 << 16 | (c >> 8 & 255) * g >> 8 << 8 | (c & 255) * b >> 8;
+    }
+
+    /** Color de un punto de una caja, con luz en los filos que dan al frente. */
+    private int filo(int k, int cara, double a, double b, double c, double alto) {
+        double g = 1.05 / esc;
+        if (cara == 3) return a < g || b < g ? Lienzo.mix(k, 0xfffaf0, .32) : k;
+        double canto = cara == 1 ? b : a;
+        if (c < g) return Lienzo.mix(k, 0xfffaf0, .2);
+        if (canto < g) return Lienzo.mix(k, 0xfffaf0, .14);
+        return alto > 9 && alto - c < g ? Lienzo.mix(k, 0x140a20, .18) : k;
     }
 
     /** Si lo que esta a ww de la camara queda al frente de lo que ya hay. */
@@ -224,8 +255,13 @@ final class Volumen {
         }
         double l = -.46 * (rx * a + ry * b + rz * c) + .72 * (nx * a + ny * b + nz * c) + .52 * (kx * a + ky * b + kz * c);
         z[i] = (float) (pw + ww * esc);
+        l += relleno;
         tinte(col);
         color[i] = tonos[l > .78 ? 0 : l > .3 ? 1 : l > -.12 ? 2 : 3];
+        if (lustre > 0) {
+            double e = -.264 * (rx * a + ry * b + rz * c) + .413 * (nx * a + ny * b + nz * c) + .872 * (kx * a + ky * b + kz * c);
+            if (e > .9) color[i] = Lienzo.mix(color[i], 0xffffff, e > .965 ? lustre : lustre * .35);
+        }
         id[i] = grupo;
         luce[i] = brilla;
     }
@@ -278,8 +314,15 @@ final class Volumen {
 
     void bola(double x, double y, double z, double r, int c) { elipse(x, y, z, r, r, r, c, null); }
 
+    /** Color de un punto de un tubo: que tan adelante va, de 0 a 1, y hacia donde mira; -1 si ahi no hay nada. */
+    interface Manga {
+        int color(double f, double x, double y, double z);
+    }
+
     /** Capsula de a hasta b, con las puntas redondas de radio r0 y r1. */
-    void tubo(double[] a, double[] b, double r0, double r1, int c) {
+    void tubo(double[] a, double[] b, double r0, double r1, int c) { tubo(a, b, r0, r1, c, null); }
+
+    void tubo(double[] a, double[] b, double r0, double r1, int c, Manga tela) {
         double ax = b[0] - a[0], ay = b[1] - a[1], az = b[2] - a[2], m0 = ax * ax + ay * ay + az * az, rr = r0 - r1, d2 = m0 - rr * rr;
         if (d2 < 1e-3) {
             if (r0 > r1) bola(a[0], a[1], a[2], r0, c);
@@ -305,7 +348,8 @@ final class Volumen {
                     if (!tapa(i, t)) continue;
                     f /= d2;
                     double lx = ox + kx * t - ax * f, ly = oy + ky * t - ay * f, lz = oz + kz * t - az * f, g = 1 / Math.sqrt(lx * lx + ly * ly + lz * lz);
-                    pon(i, t, lx * g, ly * g, lz * g, c);
+                    int k = tela == null ? c : tela.color(f, lx * g, ly * g, lz * g);
+                    if (k >= 0) pon(i, t, lx * g, ly * g, lz * g, k);
                     continue;
                 }
             }
@@ -313,7 +357,9 @@ final class Volumen {
             double t0 = h0 < 0 ? -1e9 : Math.sqrt(h0) - m3, t1 = h1 < 0 ? -1e9 : Math.sqrt(h1) - n3, t = Math.max(t0, t1);
             if (t < -1e8 || !tapa(i, t)) continue;
             double f = t1 > t0 ? 1 : 0, g = 1 / (t1 > t0 ? r1 : r0);
-            pon(i, t, (ox + kx * t - ax * f) * g, (oy + ky * t - ay * f) * g, (oz + kz * t - az * f) * g, c);
+            double lx = (ox + kx * t - ax * f) * g, ly = (oy + ky * t - ay * f) * g, lz = (oz + kz * t - az * f) * g;
+            int k = tela == null ? c : tela.color(f, lx, ly, lz);
+            if (k >= 0) pon(i, t, lx, ly, lz, k);
         }
     }
 
@@ -358,11 +404,54 @@ final class Volumen {
                 k = tela.color((lx - x0) / (x1 - x0), (ly - y0) / (y1 - y0), (lz - z0) / (z1 - z0));
                 if (k < 0) continue;
             }
+            if (fino && !plano && !brilla) k = filo(k, cara, kx > 0 ? x1 - lx : lx - x0, ky > 0 ? y1 - ly : ly - y0, z1 - lz, z1 - z0);
             pon(y * w + x, hi, cara == 1 ? Math.signum(kx) : 0, cara == 2 ? Math.signum(ky) : 0, cara == 3 ? Math.signum(kz) : 0, k);
         }
     }
 
     void caja(double x0, double y0, double z0, double x1, double y1, double z1, int col) { caja(x0, y0, z0, x1, y1, z1, col, col, null); }
+
+    /** Color de un punto de un solido: su lugar en las medidas de la pieza y cual cara es. */
+    interface Cara {
+        int color(double x, double y, double z, int cara);
+    }
+
+    /** Pieza de caras planas: cada plano es {nx, ny, nz, d} y adentro es n.p menor que d. La caja dice hasta donde llega. */
+    void solido(double x0, double x1, double y0, double y1, double z0, double z1, double[][] k, Cara f) {
+        double a = 1e9, b = -1e9, c = 1e9, d = -1e9;
+        for (int i = 0; i < 8; i++) {
+            double px = (i & 1) == 0 ? x0 : x1, py = (i & 2) == 0 ? y0 : y1, pz = (i & 4) == 0 ? z0 : z1, uu = u(px, py, pz), vv = v(px, py, pz);
+            a = Math.min(a, uu); b = Math.max(b, uu); c = Math.min(c, vv); d = Math.max(d, vv);
+        }
+        int X0 = Math.max(0, (int) Math.floor(sx + a)), X1 = Math.min(w - 1, (int) Math.ceil(sx + b));
+        int Y0 = Math.max(0, (int) Math.floor(sY + c)), Y1 = Math.min(h - 1, (int) Math.ceil(sY + d)), m = k.length;
+        if (X0 > X1 || Y0 > Y1) return;
+        ensucia(X0, Y0, X1, Y1);
+        double[] den = new double[m];
+        double antes = lustre;
+        lustre *= .3;
+        for (int i = 0; i < m; i++) den[i] = k[i][0] * kx + k[i][1] * ky + k[i][2] * kz;
+        for (int y = Y0; y <= Y1; y++) for (int x = X0; x <= X1; x++) {
+            double p = (x + .5 - sx) / esc, q = -(y + .5 - sY) / esc;
+            double ox = rx * p + nx * q, oy = ry * p + ny * q, oz = rz * p + nz * q, lo = -1e9, hi = 1e9;
+            int cara = -1;
+            for (int i = 0; i < m; i++) {
+                double[] n = k[i];
+                double r = n[3] - n[0] * ox - n[1] * oy - n[2] * oz;
+                if (den[i] > 1e-9) {
+                    if (r < hi * den[i]) { hi = r / den[i]; cara = i; }
+                } else if (den[i] < -1e-9) lo = Math.max(lo, r / den[i]);
+                else if (r < 0) lo = 2e9;
+                if (lo > hi) break;
+            }
+            if (cara < 0 || lo > hi || !tapa(y * w + x, hi)) continue;
+            int col = f.color(ox + kx * hi, oy + ky * hi, oz + kz * hi, cara);
+            if (col < 0) continue;
+            double[] n = k[cara];
+            pon(y * w + x, hi, n[0], n[1], n[2], col);
+        }
+        lustre = antes;
+    }
 
     /** Cono o cilindro parado: radio r0 abajo y r1 arriba. */
     void cilindro(double cx, double cY, double z0, double z1, double r0, double r1, int col, int tapa) { cilindro(cx, cY, z0, z1, r0, r1, col, tapa, null); }

@@ -11,7 +11,7 @@ if [ -z "$(ls "$T/lib")" ]; then
   mvn -q -B -f "$T/pom.xml" dependency:copy-dependencies -DoutputDirectory="$T/lib"
 fi
 motor=../fondo-vivo/app/java/com/pixelsociety/fondovivo
-javac -nowarn -d "$T/clases" -cp "$T/lib/*" $motor/{Lienzo,Paleta,Aspecto,Volumen,Persona}.java Closet.java
+javac -nowarn -d "$T/clases" -cp "$T/lib/*" $motor/{Lienzo,Paleta,Aspecto,Volumen,Persona,Interior,Lugares,Comercios,Hogar,Escenario,Mundo,Sprites,Clientela,Cafeteria}.java Closet.java
 javac -d "$T/compila" -cp "$T/lib/*" Compila.java
 java -cp "$T/compila:$T/clases:$T/lib/*" Compila "$T/clases" "$T/sale"
 cp "$T/sale/monito.js" .

@@ -2,7 +2,7 @@ package com.pixelsociety.fondovivo;
 
 /** Los interiores de la ciudad. Cada uno con su nombre, sus colores, su luz, sus muebles y lo que se hace ahi. */
 final class Lugares {
-    static final int CASA = 0, DEPA = 1, CAFE = 2, TACOS = 3, GYM = 4, CINE = 5, BOUTIQUE = 6, BARBERIA = 7, PARQUE = 8, TRANVIA = 9, BANCO = 10, CANTINA = 11, BAR = 12, DISCO = 13, PLAZA = 14, AGENCIA = 15;
+    static final int CASA = 0, DEPA = 1, CAFE = 2, TACOS = 3, GYM = 4, CINE = 5, BOUTIQUE = 6, BARBERIA = 7, PARQUE = 8, TRANVIA = 9, BANCO = 10, BILLAR = 11, BAR = 12, DISCO = 13, PLAZA = 14, AGENCIA = 15, PIZZA = 16;
 
     private Lugares() {
     }
@@ -13,13 +13,14 @@ final class Lugares {
             case GYM: return new Gym(semilla);
             case DEPA: return new Azoteita(semilla);
             case TACOS: return new Taqueria(semilla);
+            case PIZZA: return new Pizzeria(semilla);
             case CINE: return new Cine(semilla);
             case BOUTIQUE: return new Boutique(semilla);
             case BARBERIA: return new Barberia(semilla);
             case PARQUE: return new Parque(semilla);
             case TRANVIA: return new Tranvia(semilla);
             case BANCO: return new Comercios.Banco(semilla);
-            case CANTINA: return new Comercios.Cantina(semilla);
+            case BILLAR: return new Comercios.Billar(semilla);
             case BAR: return new Comercios.Bar(semilla);
             case DISCO: return new Comercios.Disco(semilla);
             case PLAZA: return new Comercios.Plaza(semilla);
@@ -51,7 +52,7 @@ final class Lugares {
 
     // ================================================================ gimnasio
 
-    /** FIERRO: concreto, hule negro y luz verde limon. */
+    /** TITAN: concreto, hule negro y luz verde limon. */
     private static final class Gym extends Interior {
         private static final int LIMA = 0xb8f03c, NEGRO = 0x2a2c36, METAL = 0xb4bac8;
 
@@ -118,7 +119,7 @@ final class Lugares {
             marcos(METAL, this::suelo, 0x5b5f6c);
             ventana(IZQ, 52, 48, 84, 68, NEGRO, 3);
             ventana(IZQ, 160, 48, 84, 68, NEGRO, 3);
-            neon(DER, 166, 120, 4.3, "FIERRO", LIMA, SIEMPRE);
+            neon(DER, 178, 120, 4.3, "TITAN", LIMA, SIEMPRE);
             cuadro(IZQ, 262, 52, 48, 62, NEGRO, (u, w) -> {
                 if (w > .7) return letra("NO PARES", u * 35 - 2, (w - .74) * 24) ? LIMA : 0x1c1e28;
                 double x = u - .5, y = w - .4;
@@ -707,7 +708,7 @@ final class Lugares {
 
     // ================================================================ taqueria
 
-    /** EL TROMPO: rosa mexicano, azul turquesa, papel picado, trompo de pastor y futbol en la tele. */
+    /** EL TROMPO: rosa, turquesa, papel picado, trompo de pastor y futbol en la tele. */
     private static final class Taqueria extends Interior {
         private static final int ROSA = 0xe8418c, TURQ = 0x2fb0ac, AMAR = 0xffc83c, CREMA = 0xfaf0dc;
 
@@ -716,6 +717,7 @@ final class Lugares {
             cupo = 6;
             cielo = new int[]{0xffd088, 0xfff0c8, 0x2a1440, 0x8c3460};
             tierra = 0xc87048;
+            comida = Persona.TACO;
             deDia = new double[]{.96, .9, .86};
             deNoche = new double[]{.56, .46, .52};
         }
@@ -900,6 +902,194 @@ final class Lugares {
         void encima() {
             humo(178, 74, 52, 4, 40, 0xffffff, .4);
             humo(206, 74, 52, 4, 34, 0xffffff, .35);
+        }
+    }
+
+    // ================================================================ pizzeria
+
+    /** FORNO: ladrillo blanco, verde botella y cobre; horno de lena prendido, masa que vuela y pizzas recien hechas. */
+    private static final class Pizzeria extends Interior {
+        private static final int VERDE = 0x1f6650, CREMA = 0xfff4e2, ROJO = 0xe04830, COBRE = 0xe08a50, LATON = 0xe8b860;
+
+        Pizzeria(long s) {
+            super(330, 330, 158, s);
+            cupo = 6;
+            cielo = new int[]{0xbfe2f0, 0xfdf0de, 0x1a1c40, 0x6c3c54};
+            tierra = 0x9a5a44;
+            deDia = new double[]{.97, .94, .9};
+            deNoche = new double[]{.6, .52, .54};
+            encendido = .5;
+        }
+
+        void uniforma(Persona p, Puesto u) {
+            p.prenda = Persona.SENCILLA;
+            p.ropa = p.playera = 0xfffaf2;
+            p.delantal = VERDE;
+            p.sombrero = Persona.BOINA;
+            p.tocado = ROJO;
+            p.pantalon = 0x2c2a36;
+        }
+
+        private static int pizza(double x, double y) {
+            double r = Math.hypot(x, y);
+            if (r > .84) return ruido(x * 6 + 9, y * 6 + 9) > 150 ? 0xc87838 : 0xdc9248;
+            if (r > .76) return 0xe05a34;
+            for (int i = 0; i < 7; i++) {
+                double a = i * 1.05, q = i == 6 ? 0 : .52;
+                if (Math.hypot(x - q * Math.cos(a), y - q * Math.sin(a)) < .15) return 0xcc3828;
+            }
+            return Math.abs(Math.sin(x * 9 + 1) * Math.sin(y * 9)) > .93 ? 0x58a044 : ruido(x * 7 + 20, y * 7 + 20) > 170 ? 0xffe08c : 0xffcc58;
+        }
+
+        void amuebla() {
+            cuarto((x, y) -> {
+                int i = (int) (x / 20), j = (int) (y / 20);
+                double a = x % 20, b = y % 20;
+                if (a < .9 || b < .9) return 0xb8aca4;
+                return (i + j & 1) == 0 ? Math.abs(Math.sin(x * .07 + 2 * Math.sin(y * .05))) < .05 ? 0xe4dad0 : 0xfaf2e6 : Math.abs(Math.sin(x * .06 - y * .08)) < .05 ? 0x54525e : 0x3c3a46;
+            }, this::pared, this::pared, LATON);
+            ventana(IZQ, 24, 56, 104, 70, 0x2c2a36, 3);
+            puerta(IZQ, 282, VERDE, 0x6c8890);
+            neon(IZQ, 146, 118, 3.7, "FORNO", 0xff5038, SIEMPRE);
+            // horno de lena forrado de cobre
+            obj();
+            caja(14, 0, 0, 126, 62, 32, (x, y, z) -> {
+                double a = y > .99 ? x * 112 : y * 62, h = z * 32;
+                if (y > .99 && Math.hypot((a - 56) / 30, h / 24) < 1) return 0x1c1420;
+                return h > 29 ? 0x3c3a46 : ladrillo(a, h, 0x54505e, 0x484452, 0x2c2a34);
+            });
+            for (int i = 0; i < 9; i++) v.tubo(new double[]{36 + i % 5 * 10, 50, 4 + i / 5 * 7}, new double[]{36 + i % 5 * 10, 63, 4 + i / 5 * 7}, 4, 4, i % 2 == 0 ? 0xa06c40 : 0xc08850);
+            parte();
+            v.lustre = .5;
+            v.elipse(70, 26, 31, 54, 34, 56, COBRE, (x, y, z) -> {
+                double a = Math.acos(Math.max(-1, Math.min(1, x))) * 9, b = Volumen.angulo(z, y) * 7;
+                if (a - Math.floor(a) < .12 || b - Math.floor(b) < .14) return 0x9c5430;
+                int k = ruido(Math.floor(a), Math.floor(b) + 30);
+                return k > 200 ? 0xf4b078 : k > 120 ? COBRE : k > 50 ? 0xd07c44 : 0xc06c3c;
+            });
+            v.lustre = 0;
+            parte();
+            v.cilindro(70, 18, 82, 158, 9, 9, 0xc06c3c, 0xc06c3c);
+            for (int i = 0; i < 3; i++) v.cilindro(70, 18, 92 + i * 24, 95 + i * 24, 10.4, 10.4, LATON, LATON);
+            parte();
+            v.brilla = true;
+            v.elipse(70, 58, 50, 24, 5, 19, 0x3a1410, (x, y, z) -> z < -.5 ? -1 : Math.hypot(x, z + .4) < .5 ? 0xff8a30 : Math.hypot(x, z + .3) < .78 ? 0xb8401c : 0x3a1410);
+            v.brilla = false;
+            parte();
+            for (int i = 0; i <= 10; i++) {
+                double a = PI * i / 10;
+                v.elipse(70 + 27 * Math.cos(a), 60, 42 + 29 * Math.sin(a), 4.6, 4, 4.6, i % 2 == 0 ? 0xf4ece0 : 0xdcd0c4);
+            }
+            caja(40, 56, 32, 100, 70, 36, 0xf4ece0, 0xffffff);
+            huella(14, 0, 126, 64, 60);
+            foco(70, 92, 56, 0xff8a40, 150, .95, PULSO);
+            halo(70, 64, 50, 0xff7a30, 46, .45, PULSO);
+            pon(70, 96, -PI / 2, COCINA).personal();
+            // barra de marmol con vitrina
+            obj();
+            caja(150, 64, 0, 312, 86, 40, (x, y, z) -> {
+                double a = y > .99 ? x * 162 : y * 22;
+                return z < .08 ? 0x2c2a36 : z > .93 ? LATON : a % 6 < 1 ? 0x164c3c : a % 6 < 2.2 ? 0x2c8068 : VERDE;
+            });
+            parte();
+            caja(146, 60, 40, 316, 90, 44, (x, y, z) -> Math.abs(Math.sin(x * 14 + 3 * Math.sin(y * 4 + x * 5))) < .09 ? 0xd4ccd4 : 0xfcf8f6);
+            huella(146, 24, 316, 90, 44);
+            for (int i = 0; i < 2; i++) {
+                obj(262 + i * 34, 75, 44, 0, 1);
+                v.cilindro(0, 0, 0, i == 0 ? 3 : 11, 4, 2, LATON, LATON);
+                v.cilindro(0, 0, i == 0 ? 3 : 11, i == 0 ? 5 : 13, 14, 14, LATON, 0xfff8ee);
+                v.cilindro(0, 0, i == 0 ? 5 : 13, i == 0 ? 7.4 : 15.4, 12.6, 12.6, 0xd08840, 0xffcc58, (x, y, z) -> pizza(x, y));
+            }
+            obj();
+            for (int i = 0; i < 4; i++) v.cilindro(154 + i * 9, 82, 44, 49, 3.4, 4, 0xf4ece0, new int[]{0xd83828, 0xfff0b0, 0x58a044, 0x6a4a5c}[i]);
+            pon(196, 42, PI / 2, AMASA).personal();
+            pon(250, 42, PI / 2, ATIENDE).personal();
+            pon(216, 114, -PI / 2, PIDE).etapa(0).dura(5);
+            pon(266, 114, -PI / 2, PIDE).etapa(0).dura(5);
+            // menu
+            cuelga(DER, 152, 82, 160, 62, 3, LATON, (u, w) -> {
+                double x = u * 160, y = w * 62;
+                if (x < 2 || x > 158 || y < 2 || y > 60) return LATON;
+                if (rotulo("PIZZA", (x - 46) / 2.4, (y - 7) / 2.4)) return 0xffc860;
+                String[] l = {"MARGARITA", "4 QUESOS", "PEPPERONI", "HONGOS", "VEGGIE", "TRUFA"};
+                for (int i = 0; i < 6; i++) if (letra(l[i], (x - 12 - i % 2 * 76) / 1.6, (y - 31 - i / 2 * 9.4) / 1.6)) return i % 3 == 1 ? 0xffb8a0 : 0xfff8ec;
+                return 0x17463a;
+            });
+            // repisa con botellas y plantas
+            obj();
+            caja(6, 148, 92, 20, 232, 95, 0x8a5430, 0xb87844);
+            for (int i = 0; i < 7; i++) {
+                double y = 156 + i * 11;
+                int c = new int[]{0x2f7a58, 0xa83c34, 0xe8c070, 0x2f7a58, 0xd8e4e8, 0xa83c34, 0xe8c070}[i];
+                v.cilindro(13, y, 95, 104, 3, 3, c, c);
+                v.cilindro(13, y, 104, 109, 2.6, 1, c, 0xf4ece0);
+            }
+            // mesas de mantel a cuadros
+            double[][] m = {{96, 182}, {222, 184}, {154, 268}};
+            for (int i = 0; i < 3; i++) {
+                double x = m[i][0], y = m[i][1];
+                mesa(x, y, 25, 31, CREMA, 0x3c3a46);
+                v.cilindro(0, 0, 26, 33, 26.4, 26, ROJO, CREMA, (a, b, z) -> {
+                    int k = (((int) Math.floor(a * 5 + 20) & 1) + ((int) Math.floor(b * 5 + 20) & 1));
+                    return Math.hypot(a, b) > .95 ? 0xfffaf2 : k == 0 ? 0xfffaf2 : k == 1 ? 0xf08a78 : ROJO;
+                });
+                obj(x, y, 33, 0, 1);
+                v.cilindro(5, 5, 0, 1.4, 14, 14, LATON, 0xc08850);
+                v.cilindro(5, 5, 1.4, 3.4, 12.6, 12.6, 0xd08840, 0xffcc58, (a, b, z) -> pizza(a, b));
+                parte();
+                v.cilindro(-11, 12, 0, 9, 2.4, 2.4, 0x2f7a58, 0x2f7a58);
+                v.cilindro(-11, 12, 9, 14, 2, .9, 0x2f7a58, 0xf4ece0);
+                silla(x - 41, y, 0, VERDE, 0x3c3a46);
+                silla(x, y - 41, PI / 2, VERDE, 0x3c3a46);
+                pon(x - 41, y, 0, 0, COME, x - 41, y + 31).dura(17);
+                pon(x, y - 41, 0, PI / 2, COME, x + 31, y - 41).dura(17);
+                colgante(x, y, 106, i == 1 ? COBRE : VERDE, 0xffc470, 130, DE_NOCHE);
+            }
+            // moto de reparto
+            obj(286, 262, 0, PI * .62, 1.15);
+            Autos.dibuja(this, Autos.SCOOTER, ROJO, 0);
+            huella(262, 232, 312, 292, 40);
+            planta(312, 118, 0, PALMA, 1.4, COBRE);
+            planta(20, 148, 0, MONSTERA, 1.4, COBRE);
+            planta(312, 314, 0, MONSTERA, 1.3, VERDE);
+            for (int i = 0; i < 2; i++) foco(170 + i * 90, 60, 120, 0xffe0b0, 130, .6, DE_NOCHE);
+            // focos colgados
+            obj();
+            v.brilla = true;
+            for (int i = 0; i < 9; i++) {
+                double u = (i + .5) / 9, x = 170 * u, y = 170 * (1 - u), z = 150 - 15 * 4 * u * (1 - u);
+                v.bola(x, y, z, 2.6, 0xffe8a8);
+                halo(x, y, z, 0xffd070, 14, .5, DE_NOCHE);
+            }
+            v.brilla = false;
+            for (int i = 0; i < 18; i++) {
+                double u = i / 18., w = (i + 1) / 18.;
+                v.tubo(new double[]{170 * u, 170 * (1 - u), 153 - 60 * u * (1 - u)}, new double[]{170 * w, 170 * (1 - w), 153 - 60 * w * (1 - w)}, .5, .5, 0x2c2a36);
+            }
+        }
+
+        private int pared(double a, double z) {
+            if (z < 6) return 0x2c2a36;
+            if (z < 50) return z > 47 ? LATON : ((z % 9 + 9) % 9 < 1 || ((a + ((int) (z / 9) & 1) * 9) % 18 + 18) % 18 < 1) ? 0x174c3c : ruido(Math.floor((a + ((int) (z / 9) & 1) * 9) / 18), z / 9) > 190 ? 0x2a7c62 : VERDE;
+            return ladrillo(a, z, 0xf8ece0, 0xeedccc, 0xd8c4b4);
+        }
+
+        void mueve() {
+            pulso = .7 + .18 * Math.sin(t * 5.3) + .12 * Math.sin(t * 11.1);
+            obj();
+            v.brilla = true;
+            for (int i = 0; i < 7; i++) {
+                double x = 54 + i * 5.4, a = 9 + 6 * Math.abs(Math.sin(t * (3 + i * .37) + i * 2));
+                v.tubo(new double[]{x, 62.5, 40}, new double[]{x + Math.sin(t * 6 + i), 62.5, 40 + a}, 3.4, .5, i % 2 == 0 ? 0xffb030 : 0xff6a20);
+                v.tubo(new double[]{x, 63.5, 40}, new double[]{x, 63.5, 40 + a * .5}, 1.8, .4, 0xfff0a0);
+            }
+            v.brilla = false;
+        }
+
+        void encima() {
+            humo(70, 64, 74, 4, 46, 0xfff0e0, .35);
+            double[][] m = {{96, 182}, {222, 184}, {154, 268}};
+            for (double[] k : m) humo(k[0] + 5, k[1] + 5, 38, 3, 22, 0xffffff, .3);
         }
     }
 
@@ -1111,7 +1301,7 @@ final class Lugares {
 
     // ================================================================ boutique
 
-    /** TRAPITO: rosa palo, terrazo y latas doradas; se prueban ropa y salen cambiados. */
+    /** VELVET: rosa palo, terrazo y latas doradas; se prueban ropa y salen cambiados. */
     private static final class Boutique extends Interior {
         private static final int ROSA = 0xf8c8c8, ORO = 0xd8a848, CREMA = 0xfcf0e4, MENTA = 0xa8dcc8;
         private final double[] cortina = {0, 0};
@@ -1160,7 +1350,7 @@ final class Lugares {
             espejo(196, 264, 9, 118);
             cuarto(this::suelo, this::pared, this::pared, 0xf0d8c8);
             marcos(ORO, this::suelo, ROSA);
-            neon(DER, 98, 126, 3.5, "TRAPITO", 0xff6a98, SIEMPRE);
+            neon(DER, 104, 126, 3.7, "VELVET", 0xff6a98, SIEMPRE);
             puerta(DER, 300, CREMA, 0xa88c9c);
             ventana(IZQ, 172, 46, 54, 82, CREMA, 1);
             // probadores
@@ -1310,7 +1500,7 @@ final class Lugares {
 
     // ================================================================ barberia
 
-    /** DON BIGOTE: verde botella, madera, laton y piso de ajedrez. */
+    /** BARBER CLUB: verde botella, madera, laton y piso de ajedrez. */
     private static final class Barberia extends Interior {
         private static final int VERDE = 0x1f4a40, MADERA = 0x8a5430, LATON = 0xd8a848, CREMA = 0xf0e4cc;
 
@@ -1359,7 +1549,7 @@ final class Lugares {
             for (int i = 0; i < 3; i++) espejo(46 + i * 82, 104 + i * 82, 48, 116);
             cuarto(this::suelo, this::pared, this::pared, MADERA);
             marcos(LATON, this::suelo, 0xd8ccb0);
-            neon(DER, 66, 126, 3.2, "DON BIGOTE", 0xffb04c, SIEMPRE);
+            neon(DER, 66, 126, 2.9, "BARBER CLUB", 0xffb04c, SIEMPRE);
             puerta(IZQ, 124, MADERA, 0x4a5450);
             ventana(IZQ, 178, 60, 104, 62, MADERA, 3);
             // repisa con frascos
@@ -1601,7 +1791,7 @@ final class Lugares {
             // carrito de nieves
             obj();
             caja(204, 268, 8, 252, 292, 38, (x, y, z) -> {
-                if (y > .999 && z > .25 && z < .85) return letra("NIEVES", x * 27 - 2, (.82 - z) * 11) ? 0xe84c7c : 0xfff4ec;
+                if (y > .999 && z > .25 && z < .85) return letra("HELADO", x * 27 - 2, (.82 - z) * 11) ? 0xe84c7c : 0xfff4ec;
                 return z > .999 ? 0xf6f0ee : ((int) ((y > .999 ? x * 8 : y * 4)) & 1) == 0 ? 0xffb0cc : 0xfff4ec;
             });
             parte();
@@ -1816,7 +2006,7 @@ final class Lugares {
             cuadro(DER, 24, 101, 36, 17, LATON, (u, w) -> letra("RUTA 8", u * 27 - 2, w * 9 - 2) ? 0xffffff : 0x2c5ca8);
             cuadro(DER, 88, 101, 36, 17, LATON, (u, w) -> Math.abs(w - .5) < .08 ? 0xe84c4c : Math.hypot((u * 5 + .5) % 1 - .5, (w - .5) * 2.1) < .3 ? 0xffffff : 0x3a3444);
             cuadro(DER, 214, 101, 36, 17, LATON, (u, w) -> letra("EL TROMPO", u * 39 - 2, w * 9 - 2) ? 0xffc83c : 0xe8418c);
-            cuadro(DER, 278, 101, 36, 17, LATON, (u, w) -> letra("FIERRO", u * 27 - 2, w * 9 - 2) ? 0xb8f03c : 0x2a2c36);
+            cuadro(DER, 278, 101, 36, 17, LATON, (u, w) -> letra("TITAN", u * 23 - 2, w * 9 - 2) ? 0xb8f03c : 0x2a2c36);
             // ruedas
             obj();
             for (int i = 0; i < 4; i++) v.elipse(new double[]{44, 84, 250, 290}[i], 127, -22, 13, 3, 13, 0x3a3c48, (x, y, z) -> Math.hypot(x, z) < .3 ? LATON : Math.hypot(x, z) > .78 ? 0x6a6e7c : 0x3a3c48);

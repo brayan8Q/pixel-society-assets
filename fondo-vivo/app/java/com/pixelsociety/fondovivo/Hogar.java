@@ -469,6 +469,7 @@ final class Hogar extends Interior {
     }
 
     private double afX, afY;
+    private double[] antes;
 
     /** El punto del piso que se ve en ese pixel. */
     private double[] enPiso(double x, double y) {
@@ -480,6 +481,8 @@ final class Hogar extends Interior {
     void agarra(int i, double x, double y) {
         escogido = enMano = i;
         Pieza c = cosas.get(i);
+        antes = new double[]{c.x, c.y, c.z, c.rot};
+        cabe = true;
         if (c.de().tipo == PARED) {
             afX = x - sx(c.x, c.y);
             afY = y - sy(c.x, c.y, c.z);
@@ -514,9 +517,59 @@ final class Hogar extends Interior {
         cabe = cabe(c, enMano);
     }
 
-    void suelta() {
+    /** Lo deja ahi; si no cabe, lo regresa a donde estaba. Lo que traia encima se va con el. */
+    boolean suelta() {
+        if (enMano < 0) return false;
+        Pieza c = cosas.get(enMano);
+        boolean queda = cabe;
+        double dx = c.x - antes[0], dy = c.y - antes[1];
+        if (!queda) {
+            c.x = antes[0];
+            c.y = antes[1];
+            c.z = antes[2];
+            c.rot = (int) antes[3];
+        } else if (c.de().tapa > 0) for (Pieza o : cosas) if (o != c && o.de().tipo == CHICO && o.z == c.de().tapa && Math.abs(o.x - antes[0]) <= c.medioX() && Math.abs(o.y - antes[1]) <= c.medioY()) {
+            o.x += dx;
+            o.y += dy;
+        }
         enMano = -1;
+        cabe = true;
+        asienta();
         rehaz();
+        return queda;
+    }
+
+    /** Baja al piso lo que se quedo volando. */
+    private void asienta() {
+        for (int i = 0; i < cosas.size(); i++) if (cosas.get(i).de().tipo == CHICO) cosas.get(i).z = apoyo(cosas.get(i), i);
+    }
+
+    void quita(int i) {
+        cosas.remove(i);
+        enMano = escogido = estrena = -1;
+        asienta();
+        rehaz();
+    }
+
+    /** Tras cambiar de casa: deja lo que cabe, busca lugar a lo demas y regresa lo que no cupo. */
+    int[] acomoda() {
+        List<Pieza> todo = new ArrayList<Pieza>(cosas), sobra = new ArrayList<Pieza>();
+        cosas.clear();
+        for (int vuelta = 0; vuelta < 2; vuelta++) for (Pieza c : todo) if ((c.de().tipo == CHICO) == (vuelta == 1)) {
+            if (c.de().tipo == CHICO) c.z = apoyo(c, -1);
+            if (c.de().tipo != PARED || alto <= 0 || c.z + c.de().alto < alto) if (cabe(c, -1)) {
+                cosas.add(c);
+                continue;
+            }
+            sobra.add(c);
+        }
+        int n = 0;
+        int[] fuera = new int[sobra.size()];
+        for (Pieza c : sobra) if (compra(c.que) < 0) fuera[n++] = c.que;
+        int[] l = new int[n];
+        System.arraycopy(fuera, 0, l, 0, n);
+        rehaz();
+        return l;
     }
 
     private static double redondo(double a, double b) { return Math.rint(a / b) * b; }
@@ -1131,7 +1184,7 @@ final class Hogar extends Interior {
             }
             case "pinata":
                 if (!muestra) {
-                    sitio(40, 6, PI, PINATA).dura(13);
+                    sitio(40, 6, PI, CANTA).dura(13);
                     sitio(-4, 46, -PI / 2 + .3, ADMIRA).dura(9);
                 }
                 break;
@@ -2045,7 +2098,7 @@ final class Hogar extends Interior {
                 });
                 break;
             case "pinata": {
-                double a = .5 * Math.sin(s * 2.6) * (.35 + .65 * (usan(PINATA) ? 1 : 0)), b = .3 * Math.cos(s * 1.9) * (usan(PINATA) ? 1 : .3), x = 46 * Math.sin(a) * .5, y = 46 * Math.sin(b) * .5;
+                double a = .5 * Math.sin(s * 2.6) * (.35 + .65 * (usan(CANTA) ? 1 : 0)), b = .3 * Math.cos(s * 1.9) * (usan(CANTA) ? 1 : .3), x = 46 * Math.sin(a) * .5, y = 46 * Math.sin(b) * .5;
                 en(x, y, 22, s * .4, 1);
                 v.tubo(d(0, 0, 10), d(-x, -y, muestra ? 32 : alto + 4 - p.z - 22), .7, .7, 0xf6ecd8);
                 int[] c = {0xff4f8c, 0xffc83c, 0x2fb0ac, 0x8a5cd0, 0x58c060, 0xf07830, 0x48a0f0};
