@@ -11,7 +11,8 @@ final class Persona {
     static final int PANTALON = 0, SHORT = 1, FALDA = 2, FALDA_LARGA = 3, DEPORTIVO = 4, CARGO = 5;
     static final int TENIS = 0, BOTAS = 1, SANDALIAS = 2, ZAPATOS = 3;
     static final int NORMAL = 0, DELGADO = 1, FUERTE = 2, LLENITO = 3;
-    static final int NADA = 0, TAZA = 1, VASO = 2, CHAROLA = 3, LIBRO = 4, CELULAR = 5, BOLSA = 6, PASTEL = 7, PESA = 8, PALOMITAS = 9;
+    static final int NADA = 0, TAZA = 1, VASO = 2, CHAROLA = 3, LIBRO = 4, CELULAR = 5, BOLSA = 6, PASTEL = 7, PESA = 8, PALOMITAS = 9,
+            TACO = 10, REFRESCO = 11, NIEVE = 12, TIJERAS = 13, CUCHILLO = 14, ESPATULA = 15, TABLA = 16;
     private static final double ZC = 49.5;
 
     int piel = 1, pelo = CORTO, tinte = 0x33231f, tela = 0xc8503c, ropa = 0x40485c, pantalon = 0x34508c, zapato = 0xeeeaf2;
@@ -26,6 +27,15 @@ final class Persona {
     int bufanda = -1, cadena = -1, armazon = -1;
     boolean lentes, negros, audifonos, mochila, mujer, fiesta;
     int colorAudifonos = 0xff7aa8;
+
+    /** Se viste igual que otra persona. */
+    void copia(Persona o) {
+        piel = o.piel; pelo = o.pelo; tinte = o.tinte; tela = o.tela; ropa = o.ropa; pantalon = o.pantalon; zapato = o.zapato;
+        delantal = o.delantal; falda = o.falda; playera = o.playera; barba = o.barba; sombrero = o.sombrero; prenda = o.prenda;
+        abajo = o.abajo; calzado = o.calzado; cuerpo = o.cuerpo; tocado = o.tocado; ropa2 = o.ropa2; bufanda = o.bufanda;
+        cadena = o.cadena; armazon = o.armazon; lentes = o.lentes; negros = o.negros; audifonos = o.audifonos; mochila = o.mochila;
+        mujer = o.mujer; fiesta = o.fiesta; colorAudifonos = o.colorAudifonos;
+    }
 
     // pose
     double cadera, avance, inclina, cabezaGiro, cabezaBaja;
@@ -274,6 +284,28 @@ final class Persona {
                 public int color(double X, double Y, double Z) { return ((int) ((X < .999 ? X : Y) * 5) & 1) == 0 ? 0xd83848 : 0xf6f0ee; }
             });
             for (int i = 0; i < 9; i++) v.bola(x + 2 + i % 3 * 2, y - .6 + i / 3 * 2.2, z + 5.4 + i % 2 * .9, 1.6, i % 4 == 1 ? 0xffe08a : 0xfff6da);
+        } else if (o == TACO) {
+            for (int i = 0; i < 4; i++) v.bola(x + 2.4, y - 2.4 + i * 1.9, z + 2.6, 1.7, i % 2 == 0 ? 0xb8502c : 0x5cae48);
+            v.elipse(x + 1.2, y + .4, z + 1, 1.3, 4.8, 3.2, 0xf0c468);
+            v.elipse(x + 3.6, y + .4, z + 1, 1.3, 4.8, 3.2, 0xf0c468);
+        } else if (o == REFRESCO) {
+            v.cilindro(x + 1.5, y + 1, z - 3.5, z + 4, 2.2, 2.2, 0xe04848, 0xe04848);
+            v.cilindro(x + 1.5, y + 1, z + 4, z + 8, 1.9, .9, 0xe04848, 0xfff0d0);
+        } else if (o == NIEVE) {
+            v.cilindro(x + 1.5, y + 1, z - 3, z + 3.5, .6, 2.8, 0xd89a50, 0xd89a50);
+            v.bola(x + 1.5, y + 1, z + 5, 3.1, 0xff9ab8);
+            v.bola(x + 1.5, y + 1, z + 8.6, 2.5, 0xfff2da);
+        } else if (o == TIJERAS) {
+            v.tubo(new double[]{x, y, z}, new double[]{x + 7, y + 2.4, z + 1}, .7, .5, 0xd8dce8);
+            v.tubo(new double[]{x, y + 2, z}, new double[]{x + 7, y - .4, z + 1}, .7, .5, 0xd8dce8);
+        } else if (o == CUCHILLO) {
+            v.caja(x, y - .6, z + 1, x + 3, y + .8, z + 15, 0xd8dce8);
+        } else if (o == ESPATULA) {
+            v.tubo(new double[]{x, y, z}, new double[]{x + 9, y + 1, z - 6}, .8, .8, 0x8a8c98);
+            v.caja(x + 8, y - 1.6, z - 8, x + 12, y + 3.6, z - 6.4, 0xb8bcc8);
+        } else if (o == TABLA) {
+            v.caja(x + 1, y - 2, z - 3, x + 2.4, y + 9, z + 10, 0xa8703c);
+            v.caja(x - .2, y - 1, z - 2, x + 1, y + 8, z + 8.4, 0xf6f0ee);
         } else if (o == BOLSA) {
             v.caja(x - 3, y - 2.5, z - 12, x + 4, y + 2.5, z - 2, 0xd8a468);
         }

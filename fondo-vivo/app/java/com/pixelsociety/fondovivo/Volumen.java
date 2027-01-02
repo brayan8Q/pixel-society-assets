@@ -25,10 +25,12 @@ final class Volumen {
     /** Profundidad del origen del cuerpo actual. */
     double pw;
     int sx, sY;
-    private double rx, ry, nx, ny, nz, kx, ky, kz;
+    private double rx, ry, rz, nx, ny, nz, kx, ky, kz;
     private short grupo;
     /** Cuanto brilla por si mismo lo que se dibuja ahora: no le afecta la noche. */
     boolean brilla;
+    /** El color se queda tal cual, sin sombrear segun hacia donde ve la cara. */
+    boolean plano;
     final boolean[] luce;
     /** La pantalla va en cuadritos de 16x16: aqui se apunta en cuales se dibujo algo. */
     static final int LADO = 16;
@@ -155,11 +157,25 @@ final class Volumen {
         ry = -D * sy - D * cy;
         nx = -sen * D * (cy + sy);
         ny = -sen * D * (cy - sy);
+        rz = 0;
         nz = cos;
         kx = cos * D * (cy + sy);
         ky = cos * D * (cy - sy);
         kz = sen;
         this.grupo = (short) grupo;
+    }
+
+    /** Acuesta al cuerpo hacia atras: con a = PI / 2 queda boca arriba, con los pies en su lugar. */
+    void acuesta(double a) {
+        double c = Math.cos(a), s = Math.sin(a), x = rx;
+        rx = x * c + rz * s;
+        rz = rz * c - x * s;
+        x = nx;
+        nx = x * c + nz * s;
+        nz = nz * c - x * s;
+        x = kx;
+        kx = x * c + kz * s;
+        kz = kz * c - x * s;
     }
 
     /** Empieza un cuadro encima de un fondo que ya trae figuras. */
@@ -175,7 +191,7 @@ final class Volumen {
     /** Lo trae un poco hacia la camara, para pararse encima de algo que tapa. */
     void acerca(double d) { pw += d; }
 
-    private double u(double x, double y) { return (rx * x + ry * y) * esc; }
+    private double u(double x, double y, double z) { return (rx * x + ry * y + rz * z) * esc; }
     private double v(double x, double y, double z) { return -(nx * x + ny * y + nz * z) * esc; }
 
     static int tono(int c, double l) {
@@ -199,7 +215,14 @@ final class Volumen {
 
     private void pon(int i, double ww, double a, double b, double c, int col) {
         // luz desde arriba a la izquierda
-        double l = -.46 * (rx * a + ry * b) + .72 * (nx * a + ny * b + nz * c) + .52 * (kx * a + ky * b + kz * c);
+        if (plano) {
+            z[i] = (float) (pw + ww * esc);
+            color[i] = col;
+            id[i] = grupo;
+            luce[i] = brilla;
+            return;
+        }
+        double l = -.46 * (rx * a + ry * b + rz * c) + .72 * (nx * a + ny * b + nz * c) + .52 * (kx * a + ky * b + kz * c);
         z[i] = (float) (pw + ww * esc);
         tinte(col);
         color[i] = tonos[l > .78 ? 0 : l > .3 ? 1 : l > -.12 ? 2 : 3];
@@ -212,17 +235,17 @@ final class Volumen {
     }
 
     void elipse(double cx, double cY, double cz, double a, double b, double c, int col, Tela tela) {
-        double mu = sx + u(cx, cY), mv = sY + v(cx, cY, cz);
-        double eu = Math.sqrt(rx * rx * a * a + ry * ry * b * b) * esc, ev = Math.sqrt(nx * nx * a * a + ny * ny * b * b + nz * nz * c * c) * esc;
+        double mu = sx + u(cx, cY, cz), mv = sY + v(cx, cY, cz);
+        double eu = Math.sqrt(rx * rx * a * a + ry * ry * b * b + rz * rz * c * c) * esc, ev = Math.sqrt(nx * nx * a * a + ny * ny * b * b + nz * nz * c * c) * esc;
         int x0 = Math.max(0, (int) Math.floor(mu - eu)), x1 = Math.min(w - 1, (int) Math.ceil(mu + eu));
         int y0 = Math.max(0, (int) Math.floor(mv - ev)), y1 = Math.min(h - 1, (int) Math.ceil(mv + ev));
         if (x0 > x1 || y0 > y1) return;
         ensucia(x0, y0, x1, y1);
-        double dx = kx / a, dy = ky / b, dz = kz / c, A = dx * dx + dy * dy + dz * dz, pasoX = rx / a / esc, pasoY = ry / b / esc;
+        double dx = kx / a, dy = ky / b, dz = kz / c, A = dx * dx + dy * dy + dz * dz, pasoX = rx / a / esc, pasoY = ry / b / esc, pasoZ = rz / c / esc;
         for (int y = y0; y <= y1; y++) {
             double p = (x0 + .5 - sx) / esc, q = -(y + .5 - sY) / esc;
-            double ox = (rx * p + nx * q - cx) / a, oy = (ry * p + ny * q - cY) / b, oz = (nz * q - cz) / c;
-            for (int x = x0, i = y * w + x0; x <= x1; x++, i++, ox += pasoX, oy += pasoY) {
+            double ox = (rx * p + nx * q - cx) / a, oy = (ry * p + ny * q - cY) / b, oz = (rz * p + nz * q - cz) / c;
+            for (int x = x0, i = y * w + x0; x <= x1; x++, i++, ox += pasoX, oy += pasoY, oz += pasoZ) {
                 double B = ox * dx + oy * dy + oz * dz, dis = B * B - A * (ox * ox + oy * oy + oz * oz - 1);
                 if (dis < 0) continue;
                 double t = (-B + Math.sqrt(dis)) / A;
@@ -263,7 +286,7 @@ final class Volumen {
             else bola(b[0], b[1], b[2], r1, c);
             return;
         }
-        double ua = sx + u(a[0], a[1]), va = sY + v(a[0], a[1], a[2]), ub = sx + u(b[0], b[1]), vb = sY + v(b[0], b[1], b[2]), e0 = r0 * esc, e1 = r1 * esc;
+        double ua = sx + u(a[0], a[1], a[2]), va = sY + v(a[0], a[1], a[2]), ub = sx + u(b[0], b[1], b[2]), vb = sY + v(b[0], b[1], b[2]), e0 = r0 * esc, e1 = r1 * esc;
         int x0 = Math.max(0, (int) Math.floor(Math.min(ua - e0, ub - e1))), x1 = Math.min(w - 1, (int) Math.ceil(Math.max(ua + e0, ub + e1)));
         int y0 = Math.max(0, (int) Math.floor(Math.min(va - e0, vb - e1))), y1 = Math.min(h - 1, (int) Math.ceil(Math.max(va + e0, vb + e1)));
         if (x0 > x1 || y0 > y1) return;
@@ -272,7 +295,7 @@ final class Volumen {
         double m2 = ax * kx + ay * ky + az * kz, k2 = d2 - m2 * m2;
         for (int y = y0; y <= y1; y++) for (int x = x0, i = y * w + x0; x <= x1; x++, i++) {
             double p = (x + .5 - sx) / esc, q = -(y + .5 - sY) / esc;
-            double ox = rx * p + nx * q - a[0], oy = ry * p + ny * q - a[1], oz = nz * q - a[2];
+            double ox = rx * p + nx * q - a[0], oy = ry * p + ny * q - a[1], oz = rz * p + nz * q - a[2];
             double m1 = ax * ox + ay * oy + az * oz, m3 = kx * ox + ky * oy + kz * oz, m5 = ox * ox + oy * oy + oz * oz;
             if (k2 > 1e-4) {
                 double k1 = d2 * m3 - m1 * m2 + m2 * rr * r0, k0 = d2 * m5 - m1 * m1 + 2 * m1 * rr * r0 - m0 * r0 * r0, dis = k1 * k1 - k0 * k2;
@@ -299,7 +322,7 @@ final class Volumen {
         double a = 1e9, b = -1e9, c = 1e9, d = -1e9;
         for (int i = 0; i < 8; i++) {
             double px = (i & 1) == 0 ? x0 : x1, py = (i & 2) == 0 ? y0 : y1, pz = (i & 4) == 0 ? z0 : z1;
-            double uu = u(px, py), vv = v(px, py, pz);
+            double uu = u(px, py, pz), vv = v(px, py, pz);
             a = Math.min(a, uu); b = Math.max(b, uu); c = Math.min(c, vv); d = Math.max(d, vv);
         }
         int X0 = Math.max(0, (int) Math.floor(sx + a)), X1 = Math.min(w - 1, (int) Math.ceil(sx + b));
@@ -308,7 +331,7 @@ final class Volumen {
         ensucia(X0, Y0, X1, Y1);
         for (int y = Y0; y <= Y1; y++) for (int x = X0; x <= X1; x++) {
             double p = (x + .5 - sx) / esc, q = -(y + .5 - sY) / esc;
-            double ox = rx * p + nx * q, oy = ry * p + ny * q, oz = nz * q;
+            double ox = rx * p + nx * q, oy = ry * p + ny * q, oz = rz * p + nz * q;
             double lo = -1e9, hi = 1e9;
             int cara = 0;
             double t0, t1;
@@ -325,6 +348,7 @@ final class Volumen {
                 lo = Math.max(lo, t0);
             } else if (oy < y0 || oy > y1) continue;
             t0 = (z0 - oz) / kz; t1 = (z1 - oz) / kz;
+            if (t0 > t1) { double s = t0; t0 = t1; t1 = s; }
             if (t1 < hi) { hi = t1; cara = 3; }
             lo = Math.max(lo, t0);
             if (lo > hi || !tapa(y * w + x, hi)) continue;
@@ -334,7 +358,7 @@ final class Volumen {
                 k = tela.color((lx - x0) / (x1 - x0), (ly - y0) / (y1 - y0), (lz - z0) / (z1 - z0));
                 if (k < 0) continue;
             }
-            pon(y * w + x, hi, cara == 1 ? Math.signum(kx) : 0, cara == 2 ? Math.signum(ky) : 0, cara == 3 ? 1 : 0, k);
+            pon(y * w + x, hi, cara == 1 ? Math.signum(kx) : 0, cara == 2 ? Math.signum(ky) : 0, cara == 3 ? Math.signum(kz) : 0, k);
         }
     }
 
@@ -344,18 +368,19 @@ final class Volumen {
     void cilindro(double cx, double cY, double z0, double z1, double r0, double r1, int col, int tapa) { cilindro(cx, cY, z0, z1, r0, r1, col, tapa, null); }
 
     void cilindro(double cx, double cY, double z0, double z1, double r0, double r1, int col, int tapa, Tela arriba) {
-        double r = Math.max(r0, r1), mu = sx + u(cx, cY), eu = r * esc;
-        int X0 = Math.max(0, (int) Math.floor(mu - eu)), X1 = Math.min(w - 1, (int) Math.ceil(mu + eu));
-        int Y0 = Math.max(0, (int) Math.floor(sY + v(cx, cY, z1) - r * sen * esc)), Y1 = Math.min(h - 1, (int) Math.ceil(sY + v(cx, cY, z0) + r * sen * esc));
+        double r = Math.max(r0, r1), ua = sx + u(cx, cY, z0), ub = sx + u(cx, cY, z1), va = sY + v(cx, cY, z0), vb = sY + v(cx, cY, z1);
+        double eu = r * Math.sqrt(rx * rx + ry * ry) * esc, ev = r * Math.sqrt(nx * nx + ny * ny) * esc, zt = kz > 0 ? z1 : z0, rt = kz > 0 ? r1 : r0;
+        int X0 = Math.max(0, (int) Math.floor(Math.min(ua, ub) - eu)), X1 = Math.min(w - 1, (int) Math.ceil(Math.max(ua, ub) + eu));
+        int Y0 = Math.max(0, (int) Math.floor(Math.min(va, vb) - ev)), Y1 = Math.min(h - 1, (int) Math.ceil(Math.max(va, vb) + ev));
         if (X0 > X1 || Y0 > Y1) return;
         ensucia(X0, Y0, X1, Y1);
         double m = (r1 - r0) / (z1 - z0);
         for (int y = Y0; y <= Y1; y++) for (int x = X0; x <= X1; x++) {
             double p = (x + .5 - sx) / esc, q = -(y + .5 - sY) / esc;
-            double ox = rx * p + nx * q - cx, oy = ry * p + ny * q - cY, oz = nz * q;
-            double tt = (z1 - oz) / kz, hx = ox + kx * tt, hy = oy + ky * tt;
-            if (hx * hx + hy * hy <= r1 * r1) {
-                if (tapa(y * w + x, tt)) pon(y * w + x, tt, 0, 0, 1, arriba == null ? tapa : arriba.color(hx / r1, hy / r1, 1));
+            double ox = rx * p + nx * q - cx, oy = ry * p + ny * q - cY, oz = rz * p + nz * q;
+            double tt = (zt - oz) / kz, hx = ox + kx * tt, hy = oy + ky * tt;
+            if (hx * hx + hy * hy <= rt * rt) {
+                if (tapa(y * w + x, tt)) pon(y * w + x, tt, 0, 0, Math.signum(kz), arriba == null ? tapa : arriba.color(hx / rt, hy / rt, 1));
                 continue;
             }
             double ra = r0 + m * (oz - z0), A = kx * kx + ky * ky - m * m * kz * kz, B = ox * kx + oy * ky - ra * m * kz, C = ox * ox + oy * oy - ra * ra;
