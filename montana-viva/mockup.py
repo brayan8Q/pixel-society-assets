@@ -1,6 +1,6 @@
 """Mockup de la montana viva: un dia completo en 20 s, en loop.
 
-Los cuatro paisajes de arte/ se generaron con Higgsfield con el mismo encuadre; todo lo que se mueve se dibuja aqui
+Los cuatro paisajes de ../fondo-vivo/app/res/drawable-nodpi/ se generaron con Higgsfield con el mismo encuadre; todo lo que se mueve se dibuja aqui
 en la misma reticula (439x780, se recorta a 360x780 y se agranda x4 a 1440x3120).
 
   python3 mockup.py foto SEGUNDO salida.png
@@ -21,7 +21,7 @@ W, H, T, FPS, CORTE = 439, 780, 20.0, 30, 40
 BAYER = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]) / 16 + 1 / 32
 B = np.tile(BAYER, (H // 4 + 1, W // 4 + 1))[:H, :W]
 YY, XX = np.mgrid[0:H, 0:W].astype(float)
-ARTE = {k: np.asarray(Image.open(f"{AQUI}/arte/{k}.png").convert("RGB")).astype(float) for k in ("alba", "dia", "tarde", "noche")}
+ARTE = {k: np.asarray(Image.open(f"{AQUI}/../fondo-vivo/app/res/drawable-nodpi/montana_{k}.png").convert("RGB")).astype(float) for k in ("alba", "dia", "tarde", "noche")}
 
 
 def rgb(h):

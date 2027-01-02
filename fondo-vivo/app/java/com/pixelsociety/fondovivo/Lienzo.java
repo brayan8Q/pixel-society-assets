@@ -4,6 +4,8 @@ package com.pixelsociety.fondovivo;
 final class Lienzo {
     final int w, h;
     final int[] px;
+    /** Corrimiento horizontal de todo lo que se dibuja: da profundidad al inclinar el celular. */
+    int ox;
 
     /** Matriz de Bayer 4x4: el tramado clasico del pixel art. */
     private static final int[] BAYER = {0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5};
@@ -23,15 +25,18 @@ final class Lienzo {
     }
 
     void punto(int x, int y, int c) {
+        x += ox;
         if (x >= 0 && y >= 0 && x < w && y < h) px[y * w + x] = 0xff000000 | c;
     }
 
     int lee(int x, int y) {
+        x += ox;
         return (x >= 0 && y >= 0 && x < w && y < h) ? px[y * w + x] : 0;
     }
 
     /** Mezcla normal con opacidad a (0..1). */
     void mezcla(int x, int y, int c, double a) {
+        x += ox;
         if (a <= 0 || x < 0 || y < 0 || x >= w || y >= h) return;
         int i = y * w + x;
         px[i] = 0xff000000 | mix(px[i], c, a > 1 ? 1 : a);
@@ -39,6 +44,7 @@ final class Lienzo {
 
     /** Mezcla aditiva: luz que se suma. */
     void suma(int x, int y, int c, double a) {
+        x += ox;
         if (a <= 0 || x < 0 || y < 0 || x >= w || y >= h) return;
         int i = y * w + x, p = px[i];
         int r = Math.min(255, (p >> 16 & 255) + (int) ((c >> 16 & 255) * a));
@@ -69,7 +75,7 @@ final class Lienzo {
         int x0 = (int) Math.floor(cx - r), x1 = (int) Math.ceil(cx + r);
         int y0 = (int) Math.floor(cy - r), y1 = (int) Math.ceil(cy + r);
         for (int y = Math.max(0, y0); y <= Math.min(h - 1, y1); y++) {
-            for (int x = Math.max(0, x0); x <= Math.min(w - 1, x1); x++) {
+            for (int x = Math.max(-ox, x0); x <= Math.min(w - 1 - ox, x1); x++) {
                 double d = Math.sqrt((x - cx) * (x - cx) + (y - cy) * (y - cy)) / r;
                 if (d >= 1) continue;
                 double f = (1 - d) * (1 - d);
@@ -79,9 +85,16 @@ final class Lienzo {
         }
     }
 
-    /** Copia encima lo que no sea transparente. */
+    /** Copia encima lo que no sea transparente, con el corrimiento; en las orillas se refleja para no dejar huecos. */
     void pega(Lienzo o) {
-        for (int i = 0; i < px.length; i++) if (o.px[i] != 0) px[i] = o.px[i];
+        for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) {
+            int c = o.px[y * w + refleja(x - ox, w)];
+            if (c != 0) px[y * w + x] = c;
+        }
+    }
+
+    static int refleja(int x, int w) {
+        return x < 0 ? -x : x >= w ? 2 * w - 2 - x : x;
     }
 
     // ---- color ----

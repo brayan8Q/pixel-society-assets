@@ -4,13 +4,10 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * La escena completa: azotea frente a una ciudad de neon, dibujada en 240x520 pixeles.
- *
- * Todo el movimiento depende solo de t y de la duracion del ciclo, con frecuencias ajustadas a vueltas
- * completas, asi que el cuadro en t=0 y el cuadro en t=ciclo son identicos (loop sin corte).
+ * Azotea frente a una ciudad de neon, dibujada en 240x520 pixeles.
  */
-final class Escena {
-    static final int W = 240, H = 520;
+final class Azotea extends Mundo {
+    private static final int W = 240, H = 520;
     /** Linea donde la ciudad toca el agua. */
     private static final int ORILLA = 372;
     /** Borde de arriba del barandal de la azotea. */
@@ -19,7 +16,6 @@ final class Escena {
 
     private static final int ROSA = 0xff4fa3, CIAN = 0x38e8ff, AMBAR = 0xffc45a, MORADO = 0xa066ff, VERDE = 0x5dffa0;
 
-    final Lienzo out = new Lienzo(W, H);
     private final Paleta pal = new Paleta();
     private final Lienzo fondo = new Lienzo(W, H);
     private final Lienzo ciudad = new Lienzo(W, H);
@@ -28,61 +24,30 @@ final class Escena {
     private final List<int[]> faros = new ArrayList<int[]>();
     private final Nube[] nubes = new Nube[11];
 
-    private double t, ciclo;
-    /** Segundos sin dar la vuelta, para medir cuanto hace de un toque. */
-    private double corrido;
-    /** Texto HH:MM para la pantalla del edificio; null = solo tragamonedas. */
-    String reloj;
-    /** Toques recientes: {x, y, segundo en que paso}. Los cohetes salen de aqui. */
-    private final double[][] toques = new double[6][];
-    /** Segundo del ultimo toque: el gato voltea a ver. */
-    private double ultimoToque = -99;
-
-    Escena() {
+    Azotea() {
+        super(W, W, H);
         for (int i = 0; i < nubes.length; i++) nubes[i] = new Nube(i);
+        vida = new Vida(this, 1, 109, BARDA + 3, 505, 150, 84);
     }
 
-    /** Registra un toque en coordenadas de la escena: sale un cohete y el gato voltea. */
+    @Override
+    double lejania(int y) {
+        return y < 300 ? 1 : y < ORILLA ? 2 : 2 + 2.0 * (y - ORILLA) / (BARDA - ORILLA);
+    }
+
+    @Override
+    double cercania() {
+        return 5;
+    }
+
+    @Override
     void toca(double x, double y, double segundo) {
-        System.arraycopy(toques, 0, toques, 1, toques.length - 1);
-        toques[0] = new double[]{x, y, segundo};
-        ultimoToque = segundo;
+        super.toca(x, y, segundo);
+        if (!vida.reacciona(x, y, segundo)) vida.pide(Vida.FESTEJAR, segundo);
     }
 
-    // ---------------------------------------------------------------- tiempo
-
-    /** Vueltas completas por ciclo mas cercanas a una frecuencia en Hz. */
-    private double vueltas(double hz) {
-        return Math.max(1, Math.round(hz * ciclo));
-    }
-
-    private double onda(double hz, double fase) {
-        return Math.sin(2 * Math.PI * (vueltas(hz) * t / ciclo + fase));
-    }
-
-    /** Avance 0..1 que se repite a la frecuencia dada. */
-    private double paso(double hz, double fase) {
-        double v = vueltas(hz) * t / ciclo + fase;
-        return v - Math.floor(v);
-    }
-
-    /** Numero de repeticion, estable al dar la vuelta el ciclo. */
-    private int cuenta(double hz, double fase) {
-        int n = (int) vueltas(hz);
-        return (((int) Math.floor(n * t / ciclo + fase)) % n + n) % n;
-    }
-
-    // ---------------------------------------------------------------- cuadro
-
-    /**
-     * @param t     segundos
-     * @param ciclo duracion del loop en segundos
-     * @param hora  hora del dia 0..24
-     */
-    void dibuja(double t, double ciclo, double hora) {
-        this.corrido = t;
-        this.t = t % ciclo;
-        this.ciclo = ciclo;
+    @Override
+    void fondo(double hora) {
         if (Math.abs(hora - pal.hora) > 0.01) {
             pal.pon(hora);
             preparaFondo();
@@ -101,8 +66,37 @@ final class Escena {
         cohetes();
         agua();
         fuentes();
+    }
+
+    @Override
+    void frente(double hora) {
         out.pega(frente);
-        vidaDeAzotea();
+        double calido = .25 + .75 * pal.noche;
+        guirnalda(calido);
+        plantaViva(28, 489);
+        boceto();
+        if (!vida.tazaOcupada()) taza();
+        pantallaMaquinita(196, 467);
+        vida.pinta(out);
+        notas();
+        luciernagas();
+    }
+
+    @Override
+    public int aplica(int color, boolean izq, boolean der, boolean arriba) {
+        int c = pl(color);
+        if (pal.noche > .1) {
+            // contraluz: la ciudad prende las orillas
+            if (izq) c = Lienzo.mix(c, CIAN, .36 * pal.noche);
+            else if (der) c = Lienzo.mix(c, ROSA, .44 * pal.noche);
+            else if (arriba) c = Lienzo.mix(c, 0xff9ad0, .35 * pal.noche);
+        }
+        return c;
+    }
+
+    @Override
+    double noche() {
+        return pal.noche;
     }
 
     // ---------------------------------------------------------------- cielo
@@ -869,8 +863,6 @@ final class Escena {
 
     // ---------------------------------------------------------------- azotea
 
-    private static final int GX = 142, PX = 96;
-
     private void preparaFrente() {
         frente.limpia();
         // barda: tapa, filo y ladrillo
@@ -990,37 +982,7 @@ final class Escena {
         }
     }
 
-    private void sprite(String[] s, int x, int y, String llaves, int[] col, int r0, int r1) {
-        for (int b = r0; b < r1; b++) for (int a = 0; a < s[b].length(); a++) {
-            char q = s[b].charAt(a);
-            if (q == '.') continue;
-            int c = pl(col[llaves.indexOf(q)]);
-            // contraluz: la ciudad prende las orillas
-            boolean arriba = b == r0 || b > 0 && a < s[b - 1].length() && s[b - 1].charAt(a) == '.';
-            boolean izq = a == 0 || s[b].charAt(a - 1) == '.', der = a == s[b].length() - 1 || s[b].charAt(a + 1) == '.';
-            if (pal.noche > .1) {
-                if (izq) c = Lienzo.mix(c, CIAN, .36 * pal.noche);
-                else if (der) c = Lienzo.mix(c, ROSA, .44 * pal.noche);
-                else if (arriba && b != r0) c = Lienzo.mix(c, 0xff9ad0, .35 * pal.noche);
-            }
-            out.punto(x + a, y + b, c);
-        }
-    }
-
-    private void vidaDeAzotea() {
-        double calido = .25 + .75 * pal.noche;
-        guirnalda(calido);
-        plantaViva(28, 489);
-        boceto();
-        persona();
-        gato();
-        notas();
-        taza();
-        pantallaMaquinita(196, 467);
-        luciernagas();
-    }
-
-    /** Foquitos colgados en la cara de la barda. */
+    /** Foquitos colgados en la cara de la barda: se ven prendidos tantos como pila quede. */
     private void guirnalda(double f) {
         int cable = pl(0x2a2040);
         int[] cs = {0xffd27a, 0xffb25a, 0xffe6a8, 0xff9a6a};
@@ -1037,9 +999,13 @@ final class Escena {
                 int y = (int) Math.round(BARDA + 8 + (1 - u * u) * 9 + .5 * onda(.25, s * .2) * (1 - u * u)) + 1;
                 int c = cs[(s * 5 + k) % 4];
                 double b = .8 + .2 * onda(.3 + Lienzo.azar(s, k, 30) * .5, Lienzo.azar(s, k, 31));
+                if ((s * 5 + k + .5) / 30 > pila) {
+                    boolean carga = cargando && (s * 5 + k) == (int) (pila * 30) && paso(1, 0) < .5;
+                    if (!carga) b = .06;
+                }
                 out.brillo(x0 + x, y + 1, 10, c, .42 * f * b);
-                out.punto(x0 + x, y, Lienzo.mix(c, 0xffffff, .5));
-                out.punto(x0 + x, y + 1, Lienzo.mix(c, 0xffffff, .8 * b));
+                out.punto(x0 + x, y, Lienzo.mix(pl(0x8a80a0), Lienzo.mix(c, 0xffffff, .5), b));
+                out.punto(x0 + x, y + 1, Lienzo.mix(pl(0x8a80a0), Lienzo.mix(c, 0xffffff, .8), b));
                 out.punto(x0 + x - 1, y + 1, Lienzo.mix(pl(c), c, f * b));
                 out.punto(x0 + x + 1, y + 1, Lienzo.mix(pl(c), c, f * b));
                 out.punto(x0 + x, y + 2, Lienzo.mix(pl(c), c, f * b));
@@ -1084,61 +1050,6 @@ final class Escena {
         }
     }
 
-    private void persona() {
-        String ll = "pPhHDcCsjJktxX";
-        int[] col = {0xd8d0f0, 0xffffff, 0x94584a, 0xd08a64, 0x5e3440, 0xff5f9a, 0xff9ac0, 0xe8b090, 0x6a62c0, 0x8f88e8, 0x443c88, 0x3a4470, 0xff4f8a, 0xffb0d0};
-        int y = BARDA + 3 - Sprites.CUERPO.length;
-        // sombra sobre la barda
-        for (int x = PX - 2; x < PX + 30; x++) out.mezcla(x, BARDA + 3, 0x0a0618, .4);
-        double g = paso(.8, 0);
-        int cabeceo = g < .28 ? 1 : 0;
-        int ladea = (int) Math.round(.75 * onda(.2, .1));
-        sprite(Sprites.CUERPO, PX, y, ll, col, 0, Sprites.CUERPO.length);
-        sprite(Sprites.CORAZON, PX + 9, y + 9, ll, col, 0, 6);
-        sprite(Sprites.CABEZA, PX + ladea, y - 15 + cabeceo, ll, col, 0, 16 - cabeceo);
-    }
-
-    private void gato() {
-        String ll = "oOdiwexn";
-        int[] col = {0xf09048, 0xffb870, 0xb85a34, 0xff98a8, 0xfff0e0, 0x9dff70, 0x1a1020, 0xff7a90};
-        int y = BARDA + 3 - Sprites.GATO.length;
-        for (int x = GX - 1; x < GX + 17; x++) out.mezcla(x, BARDA + 3, 0x0a0618, .4);
-        // cola colgando de la barda
-        for (int k = 0; k < 24; k++) {
-            double u = k / 23.0;
-            double cx = GX + 11 + u * 3 + Math.sin(u * 2.6 + 2 * Math.PI * paso(.27, 0)) * 4.2 * u + (u > .75 ? (u - .75) * 12 : 0);
-            int cy = BARDA + k - (u > .82 ? (int) ((u - .82) * 16) : 0);
-            for (int w = -1; w <= 1; w++) {
-                int c = k % 6 > 3 ? 0xb85a34 : w < 0 ? 0xffb870 : 0xf09048;
-                if (k > 20) c = 0xfff0e0;
-                int q = pl(c);
-                if (w == -1) q = Lienzo.mix(q, AMBAR, .3 * pal.noche);
-                out.punto((int) Math.round(cx) + w, cy, q);
-            }
-        }
-        double p = paso(1 / 15.0, .45);
-        boolean ve = p < .22 || corrido - ultimoToque >= 0 && corrido - ultimoToque < 3.5;
-        boolean cierra = ve && (p > .07 && p < .083 || p > .15 && p < .163);
-        sprite(Sprites.GATO, GX, y, ll, col, 0, ve ? 3 : 9);
-        if (ve) sprite(cierra ? Sprites.GATO_PARPADEO : Sprites.GATO_CARA, GX, y + 3, ll, col, 0, 6);
-        sprite(Sprites.GATO, GX, y, ll, col, 9, Sprites.GATO.length);
-        if (ve && !cierra && pal.noche > .3) {
-            // ojos que brillan en lo oscuro
-            int[][] ojos = {{4, 5}, {5, 5}, {4, 6}, {10, 5}, {11, 5}, {10, 6}};
-            for (int i = 0; i < ojos.length; i++) out.mezcla(GX + ojos[i][0], y + ojos[i][1], 0xb8ff80, .8 * pal.noche);
-        }
-        // orejita que se mueve
-        double o = paso(1 / 5.0, .3);
-        if (o < .03 || o > .06 && o < .09) {
-            out.punto(GX + 12, y, lugar(GX + 15, y));
-            out.punto(GX + 13, y + 1, pl(0xf09048));
-        }
-    }
-
-    private int lugar(int x, int y) {
-        return out.lee(x, y);
-    }
-
     private void notas() {
         int[] cs = {CIAN, ROSA, AMBAR, VERDE};
         for (int i = 0; i < 3; i++) {
@@ -1166,7 +1077,7 @@ final class Escena {
     }
 
     private void taza() {
-        int x = 173, y = BARDA - 5;
+        int x = 81, y = BARDA - 5;
         int a = pl(0xf0e8f8), b = pl(0xb0a0c8);
         out.rect(x, y, 7, 7, a);
         out.rect(x + 5, y, 2, 7, b);
