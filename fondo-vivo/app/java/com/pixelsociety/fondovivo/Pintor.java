@@ -17,7 +17,7 @@ final class Pintor {
     private final Resources res;
     private final Paint brocha = new Paint();
     private final Rect destino = new Rect();
-    private Mundo mundo;
+    private Escenario mundo;
     private Bitmap mapa;
     private int cual = -1, siguiente = -1;
     private double cambioEn = -99;
@@ -31,7 +31,7 @@ final class Pintor {
         brocha.setAntiAlias(false);
     }
 
-    Mundo mundo() {
+    Escenario mundo() {
         return mundo;
     }
 
@@ -41,7 +41,7 @@ final class Pintor {
 
     void viste(Aspecto a) {
         aspecto = a;
-        if (mundo != null) mundo.vida.muneco.aspecto = a;
+        if (mundo != null) mundo.viste(a);
     }
 
     /** Cambia de escenario; la primera vez de golpe, despues con transicion. */
@@ -49,7 +49,7 @@ final class Pintor {
         if (nuevo == escenario()) return;
         if (mundo == null) {
             monta(nuevo);
-            mundo.vida.pide(Vida.SALUDAR, segundo);
+            mundo.saluda(segundo);
         } else {
             siguiente = nuevo;
             cambioEn = segundo;
@@ -57,10 +57,11 @@ final class Pintor {
     }
 
     private void monta(int nuevo) {
-        Mundo antes = mundo;
+        Escenario antes = mundo;
         mundo = null;      // que se pueda liberar el anterior antes de cargar el otro
-        mundo = nuevo == Ajustes.MONTANA ? new Montana(arte()) : new Azotea();
-        mundo.vida.muneco.aspecto = aspecto;
+        mundo = nuevo == Ajustes.MONTANA ? new Montana(arte(MONTANA))
+                : nuevo == Ajustes.CAFETERIA ? new Cafeteria(arte(CAFETERIA), System.currentTimeMillis()) : new Azotea();
+        mundo.viste(aspecto);
         if (antes != null) {
             mundo.pila = antes.pila;
             mundo.cargando = antes.cargando;
@@ -72,14 +73,18 @@ final class Pintor {
         acomoda(ancho, alto);
     }
 
-    private int[][] arte() {
-        int[] ids = {R.drawable.montana_alba, R.drawable.montana_dia, R.drawable.montana_tarde, R.drawable.montana_noche};
-        int[][] px = new int[ids.length][Montana.W * Montana.H];
+    private static final int[] MONTANA = {R.drawable.montana_alba, R.drawable.montana_dia, R.drawable.montana_tarde, R.drawable.montana_noche},
+            CAFETERIA = {R.drawable.cafeteria_dia, R.drawable.cafeteria_noche, R.drawable.cafeteria_mapa};
+
+    private int[][] arte(int[] ids) {
+        int[][] px = new int[ids.length][];
         BitmapFactory.Options o = new BitmapFactory.Options();
         o.inScaled = false;
         for (int i = 0; i < ids.length; i++) {
             Bitmap b = BitmapFactory.decodeResource(res, ids[i], o);
-            b.getPixels(px[i], 0, Montana.W, 0, 0, Montana.W, Montana.H);
+            int w = b.getWidth(), h = b.getHeight();
+            px[i] = new int[w * h];
+            b.getPixels(px[i], 0, w, 0, 0, w, h);
             b.recycle();
         }
         return px;
@@ -99,7 +104,7 @@ final class Pintor {
     boolean toca(float x, float y, double segundo) {
         double k = destino.width() / (double) mundo.vista.w;
         double ex = mundo.adentro((x - destino.left) / k), ey = (y - destino.top) / k;
-        if (mundo.vida.tocaGato(ex, ey)) return true;
+        if (mundo.tocaGato(ex, ey)) return true;
         mundo.toca(ex, ey, segundo);
         return false;
     }
@@ -108,7 +113,7 @@ final class Pintor {
         double f = (segundo - cambioEn) / CAMBIO;
         if (siguiente >= 0 && f >= 1) {
             monta(siguiente);
-            mundo.vida.teVe(segundo, hora);
+            mundo.teVe(segundo, hora);
             cambioEn = segundo - CAMBIO;
             f = 1;
         }

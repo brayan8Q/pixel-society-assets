@@ -1,10 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app">Pixel Vivo</string>
-    <string name="descripcion">Tu personaje en pixel art, con vida propia: en la azotea o en la montaña nevada, según la hora real.</string>
+    <string name="descripcion">Tu personaje en pixel art, con vida propia: en su cafetería, en la montaña nevada o en la azotea, según la hora real.</string>
     <string name="sin_selector">Ponlo desde Ajustes: Fondo de pantalla y estilo</string>
     <string name="titulo">Arma a tu personaje</string>
     <string name="escenario">Escenario</string>
+    <string name="cafeteria">Cafetería</string>
     <string name="azotea">Azotea</string>
     <string name="montana">Montaña</string>
     <string name="se_turnan">Uno cada día</string>
@@ -22,6 +23,6 @@
     <string name="la_del_escenario">La del escenario</string>
     <string name="si">Sí</string>
     <string name="no">No</string>
-    <string name="nota">En la pantalla de inicio: tócalo y te saluda, toca al gato para cambiar de escenario, y toca donde quieras para lanzar cohetes o bolas de nieve.</string>
+    <string name="nota">En la pantalla de inicio: tócalo y te saluda, y toca al gato para cambiar de escenario. En la azotea lanzas cohetes y en la montaña bolas de nieve. En la cafetería te saluda la gente, el cielo hace llover y los panes de la barra tientan al gato.</string>
     <string name="poner">Poner de fondo</string>
 </resources>

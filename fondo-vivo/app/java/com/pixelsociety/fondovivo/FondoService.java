@@ -24,8 +24,6 @@ import java.util.Calendar;
 
 /** Fondo de pantalla vivo. Solo dibuja, y solo lee la inclinacion, mientras el fondo esta a la vista. */
 public final class FondoService extends WallpaperService {
-    private static final long CUADRO_MS = 1000 / 24;
-
     @Override
     public Engine onCreateEngine() {
         return new Motor();
@@ -94,7 +92,7 @@ public final class FondoService extends WallpaperService {
             sensor(v);
             if (v) {
                 synchronized (candado) {
-                    if (pintor.mundo() != null && escondidoEn > 0 && segundos() - escondidoEn > 20) pintor.mundo().vida.teVe(segundos(), hora());
+                    if (pintor.mundo() != null && escondidoEn > 0 && segundos() - escondidoEn > 20) pintor.mundo().teVe(segundos(), hora());
                 }
                 arranca();
             } else {
@@ -112,7 +110,7 @@ public final class FondoService extends WallpaperService {
                     && Math.hypot(e.getX() - bajoX, e.getY() - bajoY) < 40) {
                 int cambia = -1;
                 synchronized (candado) {
-                    if (pintor.mundo() != null && pintor.toca(bajoX, bajoY, segundos())) cambia = 1 - pintor.escenario();
+                    if (pintor.mundo() != null && pintor.toca(bajoX, bajoY, segundos())) cambia = Ajustes.sigue(pintor.escenario());
                 }
                 if (cambia >= 0) ajustes.edit().putInt("escenario", cambia).apply();
             }
@@ -146,7 +144,7 @@ public final class FondoService extends WallpaperService {
         public void onAccuracyChanged(Sensor s, int precision) {
         }
 
-        private void inclina(Mundo m) {
+        private void inclina(Escenario m) {
             double g = gravedad;
             if (primera) centro = g;
             primera = false;
@@ -157,7 +155,7 @@ public final class FondoService extends WallpaperService {
 
         // ---- pila ----
 
-        private void pila(Mundo m) {
+        private void pila(Escenario m) {
             if (segundos() - pilaEn > 30) {
                 pilaEn = segundos();
                 Intent i = registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
@@ -174,8 +172,9 @@ public final class FondoService extends WallpaperService {
         /** Colores para que One UI arme su paleta; fondo oscuro = reloj y textos en blanco. */
         @Override
         public WallpaperColors onComputeColors() {
-            boolean montana = Ajustes.escenario(Ajustes.abre(FondoService.this)) == Ajustes.MONTANA;
-            return montana ? new WallpaperColors(Color.valueOf(0xff2c4a86), Color.valueOf(0xffff9a5a), Color.valueOf(0xff38a0c8))
+            int cual = Ajustes.escenario(Ajustes.abre(FondoService.this));
+            return cual == Ajustes.CAFETERIA ? new WallpaperColors(Color.valueOf(0xff5a3226), Color.valueOf(0xffffb04a), Color.valueOf(0xff4aa2e4))
+                    : cual == Ajustes.MONTANA ? new WallpaperColors(Color.valueOf(0xff2c4a86), Color.valueOf(0xffff9a5a), Color.valueOf(0xff38a0c8))
                     : new WallpaperColors(Color.valueOf(0xff3a2270), Color.valueOf(0xffff4fa3), Color.valueOf(0xff38e8ff));
         }
 
@@ -195,7 +194,7 @@ public final class FondoService extends WallpaperService {
 
         @Override
         public void run() {
-            long antes = SystemClock.uptimeMillis();
+            long antes = SystemClock.uptimeMillis(), cuadro;
             synchronized (candado) {
                 if (lienzo == null || !lienzo.isValid()) return;
                 pintor.escoge(Ajustes.escenario(ajustes), segundos());
@@ -205,6 +204,7 @@ public final class FondoService extends WallpaperService {
                 String reloj = (v < 10 ? " " : "") + v + (m < 10 ? ":0" : ":") + m;
                 inclina(pintor.mundo());
                 pila(pintor.mundo());
+                cuadro = 1000 / pintor.mundo().cuadros();
                 pintor.calcula(segundos(), h + m / 60.0, reloj);
                 Canvas q = null;
                 try {
@@ -217,7 +217,7 @@ public final class FondoService extends WallpaperService {
                     if (q != null && lienzo != null) lienzo.unlockCanvasAndPost(q);
                 }
             }
-            if (visible) cola.postDelayed(this, Math.max(4, CUADRO_MS - (SystemClock.uptimeMillis() - antes)));
+            if (visible) cola.postDelayed(this, Math.max(4, cuadro - (SystemClock.uptimeMillis() - antes)));
         }
     }
 }

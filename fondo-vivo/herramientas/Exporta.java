@@ -10,21 +10,24 @@ import javax.imageio.ImageIO;
  * Saca los escenarios a archivos desde la PC, con el mismo motor que usa el celular. Se corre desde fondo-vivo/.
  *   foto  escenario hora segundo ciclo escala salida.png [actividades separadas por coma] [inclina] [pila]
  *   video escenario hora ciclo fps actividades [horas que pasan en el ciclo]   (cuadros RGB por la salida estandar)
- * escenario: azotea o montana. Los numeros de las actividades estan al inicio de Vida.java.
+ * escenario: azotea, montana o cafeteria (esta no lleva actividades: la gente se organiza sola). Los numeros de las actividades estan al inicio de Vida.java.
  */
 public final class Exporta {
-    static Mundo mundo(String cual) throws Exception {
+    static Escenario mundo(String cual) throws Exception {
         if (cual.equals("azotea")) return new Azotea();
-        String[] n = {"alba", "dia", "tarde", "noche"};
-        int[][] arte = new int[4][];
-        for (int i = 0; i < 4; i++) {
-            BufferedImage im = ImageIO.read(new File("app/res/drawable-nodpi/montana_" + n[i] + ".png"));
+        boolean cafe = cual.equals("cafeteria");
+        String[] n = cafe ? new String[]{"dia", "noche", "mapa"} : new String[]{"alba", "dia", "tarde", "noche"};
+        int[][] arte = new int[n.length][];
+        for (int i = 0; i < n.length; i++) {
+            BufferedImage im = ImageIO.read(new File("app/res/drawable-nodpi/" + cual + "_" + n[i] + ".png"));
             arte[i] = im.getRGB(0, 0, im.getWidth(), im.getHeight(), null, 0, im.getWidth());
         }
-        return new Montana(arte);
+        return cafe ? new Cafeteria(arte, 5) : new Montana(arte);
     }
 
-    private static void guion(Mundo m, String lista, double ciclo) {
+    private static void guion(Escenario e, String lista, double ciclo) {
+        if (!(e instanceof Mundo)) return;
+        Mundo m = (Mundo) e;
         String[] s = lista.split(",");
         int[] g = new int[s.length];
         for (int i = 0; i < g.length; i++) g[i] = Integer.parseInt(s[i]);
@@ -38,7 +41,7 @@ public final class Exporta {
     }
 
     public static void main(String[] a) throws Exception {
-        Mundo m = mundo(a[1]);
+        Escenario m = mundo(a[1]);
         double hora = Double.parseDouble(a[2]);
         if (a[0].equals("foto")) {
             double ciclo = Double.parseDouble(a[4]);
@@ -52,7 +55,7 @@ public final class Exporta {
         double ciclo = Double.parseDouble(a[3]), horas = a.length > 6 ? Double.parseDouble(a[6]) : 0;
         int fps = Integer.parseInt(a[4]), n = (int) Math.round(ciclo * fps);
         guion(m, a[5], ciclo);
-        m.prisa = horas / ciclo;
+        if (m instanceof Mundo) ((Mundo) m).prisa = horas / ciclo;
         byte[] b = new byte[m.vista.px.length * 3];
         OutputStream s = new BufferedOutputStream(System.out, 1 << 20);
         for (int i = 0; i < n; i++) {

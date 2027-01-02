@@ -6,7 +6,8 @@ import java.util.Calendar;
 
 /** Lo que se elige en la pantalla de la app. */
 final class Ajustes {
-    static final int AZOTEA = 0, MONTANA = 1, SE_TURNAN = 2;
+    static final int AZOTEA = 0, MONTANA = 1, SE_TURNAN = 2, CAFETERIA = 3;
+    private static final int[] TODOS = {AZOTEA, MONTANA, CAFETERIA};
 
     private Ajustes() {
     }
@@ -29,6 +30,13 @@ final class Ajustes {
     /** Escenario que toca ahora: el elegido, o uno cada dia si se turnan. De entrada la azotea: la que ya tenia puesta quien actualiza. */
     static int escenario(SharedPreferences p) {
         int e = p.getInt("escenario", AZOTEA);
-        return e == AZOTEA || e == MONTANA ? e : Calendar.getInstance().get(Calendar.DAY_OF_YEAR) % 2;
+        return e != SE_TURNAN ? e : TODOS[Calendar.getInstance().get(Calendar.DAY_OF_YEAR) % TODOS.length];
+    }
+
+    /** El que va despues, para irlos pasando al tocar al gato. */
+    static int sigue(int escenario) {
+        int i = 0;
+        while (i < TODOS.length - 1 && TODOS[i] != escenario) i++;
+        return TODOS[(i + 1) % TODOS.length];
     }
 }

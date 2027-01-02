@@ -6,7 +6,7 @@ unset JAVA_TOOL_OPTIONS _JAVA_OPTIONS
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 motor=../fondo-vivo/app/java/com/pixelsociety/fondovivo
-javac -nowarn -d "$tmp" $motor/{Lienzo,Paleta,Sprites,Aspecto,Muneco,Mundo,Vida}.java Volumen.java Persona.java Cafeteria.java Mockup.java
+javac -nowarn -d "$tmp" $motor/{Lienzo,Paleta,Sprites,Aspecto,Muneco,Escenario,Mundo,Vida,Volumen,Persona}.java Cafeteria.java Mockup.java
 x="java -cp $tmp com.pixelsociety.fondovivo.Mockup"
 $x revisa
 $x foto 22 3 $tmp/1.png 30.5 3 $tmp/2.png 42.5 3 $tmp/3.png 63.9 3 $tmp/4.png

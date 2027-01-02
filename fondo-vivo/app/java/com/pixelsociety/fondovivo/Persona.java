@@ -232,11 +232,11 @@ final class Persona {
         v.elipse(hx - .4 * c, -.4 * s, z + .5, 11.6, 12, 11.9, t, new Volumen.Tela() {
             public int color(double X, double Y, double zz) {
                 double x = X * c + Y * s, y = -X * s + Y * c;
-                double f = .08 + .5 * x + (x > .3 ? .07 * Math.sin(y * 11) : 0);
+                double f = .08 + .5 * x + (x > .3 ? .07 * Volumen.seno(y * 11) : 0);
                 if (pe == LARGO) f = x > .25 ? .34 + Math.abs(y) * -.35 + .2 * (x - .25) : -.9;
                 if (x < 0) f = Math.max(f, -.5);
                 if (zz < f) return -1;
-                double m = Math.sin(Math.atan2(y, x + .3) * 9 + zz * 3);
+                double m = Volumen.seno(Volumen.angulo(y, x + .3) * 9 + zz * 3);
                 return m > .75 && zz > .3 ? Lienzo.mix(t, 0xffffff, .16) : m < -.7 ? Lienzo.mix(t, 0x100810, .25) : t;
             }
         });
@@ -271,7 +271,7 @@ final class Persona {
             public int color(double X, double Y, double zz) {
                 double x = X * c + Y * s, y = -X * s + Y * c;
                 if (zz < .16) return -1;
-                if (pe == GORRO) return zz < .42 ? ((int) Math.floor(Math.atan2(y, x) * 6) & 1) == 0 ? Lienzo.mix(te, 0xffffff, .34) : Lienzo.mix(te, 0xffffff, .18) : te;
+                if (pe == GORRO) return zz < .42 ? ((int) Math.floor(Volumen.angulo(y, x) * 6) & 1) == 0 ? Lienzo.mix(te, 0xffffff, .34) : Lienzo.mix(te, 0xffffff, .18) : te;
                 return Math.abs(y) < .04 || zz > .97 ? Lienzo.mix(te, 0x100810, .25) : te;
             }
         });

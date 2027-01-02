@@ -6,7 +6,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 T=${TRABAJO:-/tmp/fondo-vivo}; mkdir -p "$T/pc" "$T/droide" "$T/res/drawable-nodpi" salida
 SRC=app/java/com/pixelsociety/fondovivo
-MOTOR=$(printf "$SRC/%s.java " Lienzo Paleta Sprites Aspecto Muneco Mundo Vida Azotea Montana)
+MOTOR=$(printf "$SRC/%s.java " Lienzo Paleta Sprites Aspecto Muneco Escenario Mundo Vida Azotea Montana Volumen Persona Clientela Cafeteria)
 javac -nowarn -Xlint:-options --release 8 -d "$T/pc" $MOTOR herramientas/Exporta.java
 saca() { java -cp "$T/pc" com.pixelsociety.fondovivo.Exporta "$@"; }
 
