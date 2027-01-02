@@ -2,7 +2,7 @@
 from partes2 import *; import cuerpo as C
 from rasa import raster
 from estilo import LUZ
-ESC=4.4; W0,H0,OX,OY=180,304,86,272; SS=2
+ESC=4.4; W0,H0,OX,OY=244,364,86,304; SS=2
 def quita_motas(idx,fijo=None,tope=7):
     """las manchitas de pocos puntos toman el color que las rodea; los ojos no se tocan"""
     idx=idx.copy(); cerca=np.zeros(idx.shape,bool) if fijo is None else nd.binary_dilation(np.r_[False,fijo][idx],iterations=1)

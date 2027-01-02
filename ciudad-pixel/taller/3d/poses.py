@@ -2,8 +2,22 @@
 from ficha import *
 def quieto(J,f=0,**k): o=paso(J,0,0); o['baja']=.3+.35*(1-np.cos(f*2*np.pi))/2; o.update(k); return o
 def manos(J,i,d): k=J['mano'][0]/10.6; return dict(manoi=(i[0],i[1]*k,i[2]),manod=(d[0],d[1]*k,d[2]))
-def sentado(J,i=(7.5,5.,16.2),d=(7.5,-5.,16.2),echa=-.04,**k):
-    L=(J['caderai'][2]-J['tobilloi'][2])/2; o=quieto(J); o.update(piei=(L+.9,.5,0),pied=(L+.9,-.5,0),baja=J['caderai'][2]-J['rodillai'][2]-.6,echa=echa); m=manos(J,i,d); b=o['baja']; o.update({n:(v[0],v[1],v[2]+b) for n,v in m.items()}); o.update(k); return o
+def sentado(J,i=None,d=None,echa=None,**k):
+    """sentado: el muslo sale hacia el frente (alargado, para que se lea) y la pierna cae adelante; las manos descansan sobre los muslos"""
+    km,sube,ade,ech,punta,abre=1.75,.5,.55,-.1,.35,.7; H,Rd,Tb=[np.array(J[n]) for n in('caderai','rodillai','tobilloi')]; Lm,Lp=H[2]-Rd[2],Rd[2]-Tb[2]; o=quieto(J); baja=Lm-.6; hz=H[2]-baja
+    rx=H[0]+km*Lm; rz=hz+sube; px=rx+ade*Lp*1.5; pz=Tb[2] if ade<.9 else rz-Lp*.55
+    for s,n in((1,'i'),(-1,'d')): o['rod'+n]=(rx,s*(H[1]+abre),rz); o['pie'+n]=(px-Tb[0],s*(abre+.4),pz-Tb[2]); o['g'+n]=-punta
+    o.update(baja=baja,echa=ech if echa is None else echa)
+    i=i or (rx-2.6,H[1]+abre+.5,rz+3.1); d=d or (rx-2.6,-(H[1]+abre+.5),rz+3.1)
+    m=manos(J,i,d); o.update({n:(v[0],v[1],v[2]+baja) for n,v in m.items()}); o.update(k); return o
+def banco(J,i=None,d=None,**k):
+    """sentado en banco alto: la cadera sube al asiento, los muslos salen al frente y las piernas cuelgan con los pies en el aro"""
+    SB=27.; H,Rd,Tb=[np.array(J[n]) for n in('caderai','rodillai','tobilloi')]; Lm,Lp=H[2]-Rd[2],Rd[2]-Tb[2]; o=quieto(J); hz=SB+1.9; baja=H[2]-hz
+    rx=H[0]+1.3*Lm; rz=hz-1.; px=rx-1.5; pz=rz-1.15*Lp
+    for s,n in((1,'i'),(-1,'d')): o['rod'+n]=(rx,s*(H[1]+.5),rz); o['pie'+n]=(px-Tb[0],-s*1.1,pz-Tb[2]); o['g'+n]=.22
+    o.update(baja=baja,echa=.07)
+    i=i or (rx-2.2,H[1]+1.,rz+3.); d=d or (rx-2.2,-(H[1]+1.),rz+3.)
+    m=manos(J,i,d); o.update({n:(v[0],v[1],v[2]+baja) for n,v in m.items()}); o.update(k); return o
 def corre(J,F):
     o=paso(J,F,1.25); q=np.array; 
     for k,s,c in(('i',1,'d'),('d',-1,'i')): x=o['pie'+c][0]; o['mano'+k]=(4.5+x*.75,s*J['mano'][0]*.8,24.5+x*.35); o['codo'+k]=(-1,s*.5,-.5); p=o['pie'+k]; o['pie'+k]=(p[0],p[1],p[2]*1.9)
@@ -33,6 +47,10 @@ def lista(J):
         dos(('come',n),quieto(J,**{**manos(J,(7.6,5.2,24.2),(8.4,-4.,25.5) if n==0 else (10.,-1.5,35.)),'asiente':-.06}))
         for q in('pizza','taco'): L[q+'%d'%n]=(quieto(J,**{**manos(J,(1.2,10.6,19.5),(8.6,-4.4,26.) if n==0 else (10.2,-1.8,33.4)),'asiente':-.04-.06*n}),FR)
         dos(('scopa',n),sentado(J,d=(8.5,-4.5,23) if n==0 else (10.,-1.5,35.),asiente=-.16*n))
+    B=27.+1.9   # cadera ya sentado en el banco
+    L['bnf']=(banco(J),FR); L['bna']=(banco(J),AT)
+    for n in range(2): dos(('bncopa',n),banco(J,d=(8.8,-4.5,B+11.8) if n==0 else (10.,-1.5,B+23.6),asiente=-.16*n)); dos(('bncel',n),banco(J,d=(8.2,-3.4,B+15.2+.25*n),asiente=.1))
+    for n in range(4): w=np.sin(n/4*2*np.pi); dos(('bnplat',n),banco(J,i=(8.,6.+w,B+8.3+1.5*w),d=(8.5,-6.,B+9.8-1.5*w),asiente=-.06+.05*w))
     for n in range(4):   # boxeo: guardia, recto de izquierda, guardia, recto de derecha
         g=[(7.,3.6,30.),(7.,-3.6,30.)]; g[0]=(15.5,1.6,31.) if n==1 else g[0]; g[1]=(15.5,-1.6,31.) if n==3 else g[1]
         dos(('box',n),quieto(J,**{**manos(J,*g),'tuerce':{1:-.3,3:.3}.get(n,0),'baja':.9,'echa':.1,'piei':(2.2,.8,0),'pied':(-2.2,-.8,0),'codoi':(-.2,1,-.6),'codod':(-.2,-1,-.6)}))
@@ -40,7 +58,8 @@ def lista(J):
     for n in range(8): L['corre%d'%n]=(corre(J,n/8),FR); L['correa%d'%n]=(corre(J,n/8),AT)
     for n in range(4): w=(1-np.cos(n/4*2*np.pi))/2; L['pesa%d'%n]=(quieto(J,**{**manos(J,(6.+2*w,8.5,20+11*w),(6.+2*w,-8.5,20+11*w)),'baja':.4}),FR)
     for k,(o,v) in L.items():
-        if v==FR: o['voltea']=o.get('voltea',0)+(.3 if k not in('bebe1','toma1','come1','copa1','scopa1','pizza1','taco1') else .05); o['asiente']=o.get('asiente',-.06)-.15
+        if v==FR: o['voltea']=o.get('voltea',0)+(.3 if k not in('bebe1','toma1','come1','copa1','scopa1','pizza1','taco1','bncopa1') else .05); o['asiente']=o.get('asiente',-.06)-.15
     return L
 LLEVA={'cel':'celular','scel':'celular','bebe':'taza','toma':'refresco','come':'palomitas','pesa':'pesas','guit':'guitarra','copa':'copa','scopa':'copa','pizza':'rebanada','taco':'taco'}   # que lleva en la mano cada postura
-LLEVA.update({k+'a':v for k,v in LLEVA.items() if k in('cel','bebe','toma','come','copa','scopa')})
+LLEVA.update(bncopa='copa',bncel='celular'); LLEVA.update({k+'a':v for k,v in LLEVA.items() if k in('cel','bebe','toma','come','copa','scopa','bncopa','bncel')})
+TAMBIEN={'tarro':'copa'}   # cosas que se pueden llevar en lugar de otra, con las mismas posturas

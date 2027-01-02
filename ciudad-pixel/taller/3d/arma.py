@@ -47,7 +47,7 @@ def arma(J,o,Q=None):
     B['melena']=T@mat(eje((0,1,0),-echa*.6+o.get('asiente',-.06)*.35)@eje((0,0,1),o.get('voltea',0)*.25),Q['cuello'],cu)   # el pelo que cuelga sigue al cuerpo mas que a la cabeza
     for k,s in(('i',1),('d',-1)):
         H0,R0,T0=J['cadera'+k],J['rodilla'+k],J['tobillo'+k]; H=H0+cad-c0; P=T0+np.array(o['pie'+k]); l=(np.linalg.norm(R0-H0)+np.linalg.norm(T0-R0))/2
-        R=dobla(H,P,max(l,np.linalg.norm(P-H)/2),(1,s*.12,.25)); B['t'+k]=hueso(Q['cadera'+k],Q['rodilla'+k],H,R); B['c'+k]=hueso(Q['rodilla'+k],Q['tobillo'+k],R,P); B['p'+k]=mat(eje((0,1,0),o.get('g'+k,0)),Q['tobillo'+k],P)
+        R=np.array(o['rod'+k],float) if 'rod'+k in o else dobla(H,P,max(l,np.linalg.norm(P-H)/2),(1,s*.12,.25)); B['t'+k]=hueso(Q['cadera'+k],Q['rodilla'+k],H,R); B['c'+k]=hueso(Q['rodilla'+k],Q['tobillo'+k],R,P); B['p'+k]=mat(eje((0,1,0),o.get('g'+k,0)),Q['tobillo'+k],P)
         S0,C0,M0=J['hombro'+k],J['codo'+k],J['muneca'+k]; S=ap(T,S0); M=np.array(o['mano'+k])+[cad[0],0,-baja]; l=(np.linalg.norm(C0-S0)+np.linalg.norm(M0-C0))/2; d=M-S; n=np.linalg.norm(d)
         if n>2*l*1.02: M=S+d/n*2*l*1.02
         C=dobla(S,M,l,o.get('codo'+k,(-.6,s*.8,-.8))); B['b'+k]=hueso(Q['hombro'+k],Q['codo'+k],S,C); A=hueso(Q['codo'+k],Q['muneca'+k],C,M); B['a'+k]=A; B['m'+k]=A@I4

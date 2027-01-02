@@ -3,7 +3,7 @@ from gente import *; from PIL import Image; import numpy as np; from scipy.spati
 CAR={'corto':('CM',136),'chinos':('CM',387),'rastas':('CM',652),'guero':('CM',912),'lacio':('CM',1160),'afro':('CW',157),'ondas':('CW',413),'hongo':('CW',660),'coleta':('CW',905),'trenzas':('CW',1155)}
 OTRO={'rastas':{(137,120,106):('pelo',(58,50,52))},'ondas':{(174,75,40):('pelo',None),(125,37,13):('pelo',None),(34,33,35):('fijo',None)},'coleta':{(195,140,99):('pelo',None),(171,105,52):('pelo',None),(58,48,48):('otro',None)},'afro':{(212,191,185):('fijo',None)},'pelon':{(89,45,27):('pelo',None)}}
 def pinta(n):
-    import os; f,x=CAR[n]; a=np.asarray(Image.open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../arte/monitos3d/fila-%s.webp'%f)).convert('RGB')).astype(float); k=a.shape[1]/1300; q=a[int(395*k):int(425*k),int((x-40)*k):int((x+40)*k)].reshape(-1,3); l=q.sum(1); q=q[(l>np.quantile(l,.35))&(l<np.quantile(l,.95))]; return np.median(q,0)
+    f,x=CAR[n]; a=np.asarray(Image.open('filas/%s.png'%f).convert('RGB')).astype(float); k=2720/1300; q=a[int(395*k):int(425*k),int((x-40)*k):int((x+40)*k)].reshape(-1,3); l=q.sum(1); q=q[(l>np.quantile(l,.35))&(l<np.quantile(l,.95))]; return np.median(q,0)
 CENTRA={'ondas':3.6}
 def centra(z,dy):
     """la cabeza quedo corrida respecto al cuello: se recorre todo menos el cuello (que es una pieza suelta, la mas chica)"""
@@ -92,10 +92,30 @@ def guitarra():
 COSAS['rebanada']=('md',lambda:junta(prisma([(-2.,0),(2.,0),(0,4.8)],1.2,1.75,2,1),caja((1.1,-2.2,-.5),(1.9,2.2,.25),2),*[caja((1.75,y-.42,z-.42),(1.95,y+.42,z+.42),3) for y,z in((-.7,.9),(.6,1.5),(0,2.8))]),[((250,200,88),'otro'),((216,150,84),'otro'),((196,48,42),'otro')])
 COSAS['taco']=('md',lambda:junta(prisma([(2.5*np.cos(a),2.5*np.sin(a)) for a in np.linspace(np.pi,2*np.pi,9)],1.,2.5,1,1),caja((1.15,-2.,-.2),(2.35,2.,.75),2),*[caja((1.3+.5*(i%2),y-.4,.6),(1.8+.5*(i%2),y+.4,1.15),3+i%2) for i,y in enumerate((-1.3,-.4,.5,1.4))]),[((240,196,104),'otro'),((128,72,48),'otro'),((104,172,76),'otro'),((206,62,52),'otro')])
 COSAS['guitarra']=('torso',guitarra,[((214,44,40),'otro'),((130,22,26),'otro'),((246,240,228),'otro'),((196,140,84),'otro'),((92,54,36),'otro')])
+SB=27.   # alto del asiento de los bancos
+def palo(a,b,r,c,n=6):
+    """un palo redondo de a a b"""
+    a,b=np.array(a,float),np.array(b,float); d=b-a; L=np.linalg.norm(d); V,F,cc=torno([(r,0),(r,L)],n=n,c=c); z=np.array([0,0,1.]); u=d/L; k=np.cross(z,u); q=np.linalg.norm(k)
+    R=np.eye(3) if q<1e-9 else eje(k/q,np.arctan2(q,z@u)); return V@R.T+a,F,cc
+def aro(r,z,g,c,n=14): A=np.arange(n+1)/n*2*np.pi; return [palo((r*np.cos(A[i]),r*np.sin(A[i]),z),(r*np.cos(A[i+1]),r*np.sin(A[i+1]),z),g,c,n=5) for i in range(n)]
+def cojin(r,c_lado,c_arriba,h=2.6): return torno([(r-.7,SB-h),(r,SB-h+.5),(r,SB-.7),(r-.5,SB-.15),(r-1.6,SB)],n=20,c=[c_lado,c_lado,c_lado,c_arriba,c_arriba,c_arriba])
+def banco4(pata=.8):
+    """banco alto de cuatro patas abiertas, aro para los pies y cojin: 1 patas, 2 aro, 3 canto del cojin, 4 cojin"""
+    P=[palo((7.4*np.cos(a),7.4*np.sin(a),0),(5.*np.cos(a),5.*np.sin(a),SB-2.4),pata,1) for a in np.pi/4+np.arange(4)*np.pi/2]
+    return junta(*P,*aro(6.05,15.1,.62,2),torno([(5.6,SB-3.1),(5.6,SB-2.5)],n=16,c=1),cojin(7.,3,4,h=3.))
+def banco1():
+    """banco de pedestal: base redonda, columna, aro y cojin"""
+    return junta(torno([(5.6,0),(5.6,.5),(4.6,1.1),(1.5,1.5)],n=18,c=1),palo((0,0,1.2),(0,0,SB-2.4),1.25,1,n=8),*aro(5.9,15.1,.62,1),*[palo((1.*np.cos(a),1.*np.sin(a),15.1),(5.9*np.cos(a),5.9*np.sin(a),15.1),.38,1,n=4) for a in np.arange(3)/3*2*np.pi+.5],torno([(2.,SB-3.4),(5.4,SB-2.5)],n=16,c=1),cojin(6.9,2,3,h=3.1))
+COSAS['banco-oro']=('piso',banco4,[((218,172,84),'otro'),((236,196,110),'otro'),((26,84,66),'otro'),((40,120,94),'otro')])
+COSAS['banco-neon']=('piso',banco1,[((150,150,178),'otro'),((250,84,196),'otro'),((74,58,120),'otro')])
+COSAS['banco-madera']=('piso',banco4,[((112,68,42),'otro'),((176,132,64),'otro'),((150,30,36),'otro'),((196,52,54),'otro')])
+COSAS['tarro']=('md',lambda:junta(torno([(1.55,0),(1.75,4.3)],c=[1,1,1],centro=(2.1,0,-1.3)),torno([(1.85,0),(1.7,1.1)],c=2,centro=(2.1,0,3.)),*[palo((2.1,-1.7,-.4+1.2*i),(2.1,-2.9,.2+.6*i),.32,3,n=4) for i in(0,2)],palo((2.1,-2.9,.2),(2.1,-2.9,1.4),.32,3,n=4)),[((240,170,52),'otro'),((252,246,232),'otro'),((226,230,238),'otro')])
+MUEBLES={n for n,v in COSAS.items() if v[0]=='piso'}
 def cosa(n,J,o):
     """la cosa ya puesta en la mano, en el mundo"""
     m,f,pal=COSAS[n]; V,F,c=f(); N=normales(V,F); B=arma(J,o,J); L=[]
     for h in(('md','mi') if m=='mm' else (m,)):
+        if h=='piso': L.append((V,F,c)); continue
         if h=='torso': T=B['torso'] if 'torso' in B else np.eye(4); L.append((V@T[:3,:3].T+T[:3,3]-T[:3,:3]@[0,0,0],F,c)); continue
         w=J['muneca'+h[1]]; q=w+(w-J['codo'+h[1]])/np.linalg.norm(w-J['codo'+h[1]])*1.9; p=(B[h]@np.r_[q,1])[:3]; X=V if n!='celular' else V@eje((0,1,0),.35).T; L.append((X+p,F,c))
     V,F,c=junta(*L); return dict(v=V,F=F,c=c,pal=pal,piel=(0,0,0))
