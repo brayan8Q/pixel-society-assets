@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>El monito</title>
-<meta name="claude:search" content="Un personaje de pixel art que vive solo dentro de una boutique rosa: camina, mira la ropa, parpadea y saluda. Se le cambia la parte de arriba, el pantalón y los tenis tocando cada prenda, de día o de noche. También: probador, clóset, avatar, tamagotchi.">
+<meta name="claude:search" content="Un personaje 3D con estilo pixel art que vive solo dentro de una boutique: camina, mira la ropa, parpadea y saluda. Se le cambia la cabeza y el peinado, la parte de arriba, el pantalón, los tenis, el tono de piel, el color de pelo y de tela, de día o de noche, y se le pide que baile, platique, tome café o haga pesas. También: clóset de avatar, ropa combinable, pasarela, tamagotchi, doce personajes.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700&family=Jersey+10&display=swap">
 <style>
@@ -24,11 +24,14 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 .cab{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between}
 .btn{min-height:44px;padding:8px 16px;border-radius:10px;background:var(--op);font-weight:700}
 .btn[aria-pressed=true],.fuerte{background:var(--vino);color:var(--sobre)}
-.tabs{display:grid;grid-template-columns:1.35fr 1fr 1fr 1fr;gap:6px}
-.tabs .btn{padding-inline:2px;text-align:center;font-size:15px}
+.tabs{display:flex;flex-wrap:wrap;gap:6px}
+.tabs .btn{flex:1 1 auto;padding-inline:12px;text-align:center;font-size:15px}
+.col{flex:none;width:100%;display:flex;flex-wrap:wrap;gap:6px;align-items:center}.col b{width:100%;font-size:15px}
+.sw{width:44px;height:44px;border-radius:10px;border:3px solid var(--card);outline:1px solid color-mix(in srgb,var(--ink) 30%,transparent)}.sw[aria-pressed=true]{outline:3px solid var(--vino)}.sw.nat{width:auto;padding:0 12px;background:var(--op);font-size:14px;font-weight:700}
+#ops.fl{flex-wrap:wrap;overflow:visible}
 .ops{display:flex;gap:8px;overflow-x:auto;padding:3px 3px 10px;margin:-3px}
 .op{flex:none;width:104px;padding:6px 4px 10px;border-radius:12px;background:var(--op);display:grid;justify-items:center;align-content:start;gap:4px;font-size:13px;line-height:1.2;font-weight:600;text-align:center}
-.op canvas{width:88px;height:88px;display:block}
+.op canvas{width:88px;height:88px;display:block;image-rendering:auto}
 .op[aria-pressed=true]{outline:3px solid var(--vino);outline-offset:-1px}
 #puesto{font-weight:600;min-height:2.9em}
 @media(min-width:860px){
@@ -48,58 +51,69 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 <div class="ops" id="ops"></div>
 </section>
 </main>
-<script src="mono.js"></script>
-<script src="escena.js"></script>
+<script src="gente/gente.js"></script>
+<script src="gente/lugar.js"></script>
 <script>
 {
-const $=i=>document.getElementById(i),quieto=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const $=i=>document.getElementById(i),quieto=matchMedia('(prefers-reduced-motion:reduce)').matches,azar=l=>l[Math.random()*l.length|0];
+const CON=['negra','varsity','playera','morada','traje','puffer','crema','bomber','moto','turquesa'];
 const ROPA={
- torso:['Sudadera negra','Chamarra de mezclilla','Chamarra acolchada','Sudadera morada','Jersey 13','Suéter tejido','Chamarra varsity','Gabardina','Playera tie-dye','Chamarra deportiva'],
- abajo:['Jogger gris','Jeans negros','Cargo oliva','Short negro','Short deportivo','Jeans anchos','Pantalón caqui',null,'Jeans rotos','Pants deportivo'],
- tenis:['Tenis altos rojos','Runners rosas','Tenis blancos','Tenis negros','Tenis altos azules','Lona verde','Lona negra','Botas cafés','Tenis naranjas','Runners blancos']};
-const CONJ=['Diario','Mezclilla','Invierno','Calle','Cancha','Otoño','Universidad','Elegante','Verano','Retro'];
-const TABS=[['conj','Conjuntos'],['torso','Arriba'],['abajo','Abajo'],['tenis','Tenis']];
-let tab='conj',E,dia,noche,esDia=(h=>h>=7&&h<19)(new Date().getHours()),r={torso:'B0',abajo:'B0',tenis:'B0'};
-try{const g=JSON.parse(localStorage.getItem('monito-ropa'));if(g&&['torso','abajo','tenis'].every(k=>/^B\d$/.test(g[k])))r=g}catch(e){}
+ cabeza:{pelon:'Pelón con barba',corto:'Corto',chinos:'Chinos',rastas:'Rastas',guero:'Rubio',lacio:'Lacio',chongo:'Chongo',afro:'Afro',ondas:'Ondas',hongo:'Flequillo',coleta:'Coleta',trenzas:'Trenzas'},
+ arriba:{negra:'Sudadera negra',varsity:'Chamarra varsity',playera:'Playera blanca',morada:'Sudadera morada',traje:'Saco y corbata',puffer:'Chamarra acolchada',crema:'Sudadera crema',bomber:'Bomber rosa',moto:'Chamarra de piel',turquesa:'Chamarra deportiva'},
+ abajo:{negra:'Pants grises',varsity:'Pantalón caqui',playera:'Short cargo',morada:'Joggers negros',traje:'Pantalón de traje',puffer:'Jeans',crema:'Leggings negros',bomber:'Jeans claros',moto:'Falda a cuadros',turquesa:'Leggings azules'},
+ tenis:{negra:'Tenis altos rojos',varsity:'Tenis naranjas',playera:'Lona negra',morada:'Runners neón',traje:'Zapatos cafés',puffer:'Tenis blancos',crema:'Runners blancos',bomber:'Runners rosas',moto:'Botas negras',turquesa:'Runners coral'}};
+const NCON={negra:'Diario',varsity:'Universidad',playera:'Verano',morada:'Calle',traje:'Oficina',puffer:'Invierno',crema:'Domingo',bomber:'Paseo',moto:'Concierto',turquesa:'Deporte'};
+const TABS=[['conj','Conjuntos'],['cabeza','Peinado'],['arriba','Arriba'],['abajo','Abajo'],['tenis','Tenis'],['color','Colores'],['hace','Que haga']];
+const PIEL=['#f0c3a0','#e0a07a','#c98258','#b86840','#8f4e30','#6b3a28','#4b271d'],PELO=['#1f1b1e','#4a2c22','#7c4a2b','#b5702f','#e0b266','#d85a24','#b9b4b8','#d9508f','#3f7fd0'];
+const TELA=['#f2efec','#8a8488','#2b282d','#c9302c','#ee7a22','#f0b429','#3f8f4e','#2fa6a4','#2f5fae','#6b3fa0','#e07aa4','#8a5a3c'];
+const HACE=[['hola','Saludar'],['habla','Platicar'],['cel','Ver el celular'],['baila','Bailar'],['brazos','Manos arriba'],['pesa','Hacer pesas'],['corre','Correr']];
+let tab='conj',L,yo,mini,dia,noche,esDia=(h=>h>=7&&h<19)(new Date().getHours()),r={cabeza:'pelon',arriba:'negra',abajo:'negra',tenis:'negra',tintes:{}};
+try{const g=JSON.parse(localStorage.getItem('monito-3d'));if(g&&Gente.PARTES.every(k=>g[k]in ROPA[k]))r={tintes:{},...g}}catch(e){}
 const trae=s=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=s});
 // puntos del piso en ejes de la cuadricula: a va a la derecha y abajo, b a la izquierda y abajo
-const punto=(a,b)=>[(a-b)/2,(a+b)/4],ejes=m=>[m.x+2*m.y,2*m.y-m.x];
-const LUGARES=[[2190,1500,'ul'],[2340,1340,'ur'],[2760,1340,'ur'],[2500,1500,'dr'],[2620,1680,'dl'],[2420,1760,'dr'],[2800,1620,'dl']];
-function vive(){
- if(quieto)return;const q=LUGARES[Math.random()*LUGARES.length|0],[a,b]=ejes(E.m);
- if(Math.abs(a-q[0])+Math.abs(b-q[1])<60)return E.haz({s:.4});
- if(Math.random()<.5)E.haz({ir:punto(q[0],b)},{ir:punto(q[0],q[1])});else E.haz({ir:punto(a,q[1])},{ir:punto(q[0],q[1])});
- E.haz({mira:q[2]},{s:1.2+Math.random()*2});if(Math.random()<.35)E.haz({mira:Math.random()<.5?'dr':'dl'},{s:1.8,saluda:1,feliz:1});
+const{punto}=LUGAR,LUGARES=[[2190,1500,'ul'],[2340,1340,'ur'],[2760,1340,'ur'],[2500,1500,'dr'],[2620,1680,'dl'],[2420,1760,'dr'],[2800,1620,'dl']];
+const frente=()=>{if(yo.d[0]==='u')yo.d=yo.d==='ur'?'dr':'dl'};
+function vive(g){
+ if(quieto)return L.haz(g,{s:9});const q=azar(LUGARES),p=punto(q[0],q[1]);if(Math.hypot(p[0]-g.x,p[1]-g.y)<40)return L.haz(g,{s:.4});
+ L.ve(g,...p);L.haz(g,{mira:q[2]},{s:1.2+Math.random()*2});const k=Math.random();if(k<.3)L.haz(g,{mira:azar(['dr','dl']),s:1.8,acc:'hola'});else if(k<.45)L.haz(g,{mira:'dr',s:3.5,acc:'cel'});
 }
-function pone(n){
- r={...r,...n};try{localStorage.setItem('monito-ropa',JSON.stringify(r))}catch(e){}
- if(E){E.cola=[];if(E.m.d[0]==='u')E.m.d=E.m.d[1]==='r'?'dr':'dl';if(quieto)Object.assign(E.ropa,r);else{E.viste(r);E.haz({s:1.5,feliz:0})}}pinta();
+async function pone(n){
+ r={...r,...n};try{localStorage.setItem('monito-3d',JSON.stringify(r))}catch(e){}pinta();if(!yo)return;
+ if(await yo.per.viste(r)){yo.cola=[];frente();if(!quieto){L.brilla(yo);L.haz(yo,{s:1.6})}$('foro').dataset.listo=Gente.PARTES.map(k=>r[k]).join()}
 }
-const nombre=(t,id)=>ROPA[t][id[1]]||'Pantalón negro';
+function haz(k){if(!yo)return;yo.cola=[];frente();L.haz(yo,{s:k==='hola'?2:k==='bebe'?7:5,acc:k})}
+// muestras: el cuerpo entero o solo la prenda
+const mues=new Map();
+async function muestra(c,que,id){
+ const q={cabeza:r.cabeza,arriba:id,abajo:id,tenis:id};if(que==='cabeza')Object.assign(q,{cabeza:id,arriba:r.arriba,abajo:r.abajo,tenis:r.tenis});
+ const k=que+id+(que==='conj'||que==='cabeza'?JSON.stringify(q):Gente.MUJER.has(r.cabeza));if(!mues.has(k))mues.set(k,(async()=>{const p=new Gente.Persona(q);await p.viste();return p.cuadro('qf',false,que==='conj'?'':que)})());
+ const o=await mues.get(k),x=c.getContext('2d'),w=c.width,e=Math.min((w-12)/o.c.width,(w-12)/o.c.height,2.1);x.imageSmoothingEnabled=e<1.4;x.imageSmoothingQuality='high';x.clearRect(0,0,w,w);x.drawImage(o.c,(w-o.c.width*e)/2,que==='conj'||que==='cabeza'?w-4-o.c.height*e:(w-o.c.height*e)/2,o.c.width*e,o.c.height*e);
+}
+const boton=(cl,t,on,f)=>{const b=document.createElement('button');b.type='button';b.className=cl;if(t)b.textContent=t;if(on!=null)b.setAttribute('aria-pressed',on);b.onclick=f;return b};
+function colores(t,l,act,f){const d=document.createElement('div'),h=document.createElement('b');d.className='col';h.textContent=t;const n=boton('sw nat','Original',!act,()=>f(null));d.append(h,n,...l.map((c,i)=>{const b=boton('sw','',act===c,()=>f(c));b.style.background=c;b.setAttribute('aria-label',t+' '+(i+1));return b}));return d}
 function pinta(){
- $('puesto').textContent=nombre('torso',r.torso)+', '+nombre('abajo',r.abajo).toLowerCase()+' y '+nombre('tenis',r.tenis).toLowerCase()+'.';
- $('tabs').replaceChildren(...TABS.map(([k,n])=>{const b=document.createElement('button');b.type='button';b.className='btn';b.id='tab-'+k;b.textContent=n;b.setAttribute('aria-pressed',k===tab);b.onclick=()=>{tab=k;pinta();$('ops').scrollLeft=0;$('tab-'+k).focus()};return b}));
- const de=tab==='conj'?CONJ:ROPA[tab],izq=$('ops').scrollLeft;
- $('ops').replaceChildren(...de.map((n,i)=>{if(!n)return'';const id='B'+i,b=document.createElement('button');b.type='button';b.className='op';b.id='op-'+tab+i;
-  const c=document.createElement('canvas');c.width=c.height=220;const x=c.getContext('2d');
-  if(tab==='conj'){x.imageSmoothingQuality='high';x.translate(110,212);x.scale(.6,.6);Mono.dibuja(x,{torso:id,abajo:id,tenis:id,tono:3},{v:'f',t:0})}else Mono.prenda(x,tab,id,3,220);
-  const s=document.createElement('span');s.textContent=n;b.append(c,s);b.setAttribute('aria-pressed',tab==='conj'?r.torso===id&&r.abajo===id&&r.tenis===id:r[tab]===id);
-  b.onclick=()=>{pone(tab==='conj'?{torso:id,abajo:id,tenis:id}:{[tab]:id});$('op-'+tab+i)?.focus({preventScroll:true})};return b}).filter(Boolean));$('ops').scrollLeft=izq;
+ const nm=k=>ROPA[k][r[k]];$('puesto').textContent=nm('arriba')+', '+nm('abajo').toLowerCase()+' y '+nm('tenis').toLowerCase()+'.';
+ $('tabs').replaceChildren(...TABS.map(([k,n])=>{const b=boton('btn',n,k===tab,()=>{tab=k;pinta();$('ops').scrollLeft=0;$('tab-'+k).focus({preventScroll:true})});b.id='tab-'+k;return b}));
+ const O=$('ops'),izq=O.scrollLeft;O.className='ops'+(tab==='color'||tab==='hace'?' fl':'');
+ if(tab==='color'){const t=k=>c=>{const q={...r.tintes};if(c)q[k]=c;else delete q[k];pone({tintes:q})};O.replaceChildren(colores('Piel',PIEL,r.piel,c=>pone({piel:c})),colores('Pelo',PELO,r.pelo,c=>pone({pelo:c})),...[['arriba','Arriba'],['abajo','Abajo'],['tenis','Tenis']].map(([k,n])=>colores(n,TELA,r.tintes[k],t(k))));return}
+ if(tab==='hace'){O.replaceChildren(...HACE.map(([k,n])=>boton('btn',n,null,()=>haz(k))));return}
+ const de=tab==='conj'?NCON:ROPA[tab];O.replaceChildren(...Object.keys(de).map(id=>{const on=tab==='conj'?['arriba','abajo','tenis'].every(k=>r[k]===id):r[tab]===id,b=boton('op','',on,()=>{pone(tab==='conj'?{arriba:id,abajo:id,tenis:id,tintes:{}}:{[tab]:id});$('op-'+id)?.focus({preventScroll:true})});b.id='op-'+id;const c=document.createElement('canvas'),s=document.createElement('span');c.width=c.height=220;s.textContent=de[id];b.append(c,s);muestra(c,tab,id).catch(()=>{});return b}));O.scrollLeft=izq;
 }
-function hora(){E.fondo=esDia?dia:noche;$('hora').textContent=esDia?'Ver de noche':'Ver de día'}
-$('hora').onclick=()=>{esDia=!esDia;if(E)hora()};
-$('azar').onclick=()=>{const d=[...'0123456789'].map(n=>'B'+n),q=l=>l[Math.random()*l.length|0];pone({torso:q(d),abajo:q(d.filter(n=>n!=='B7')),tenis:q(d)})};
-$('foro').onclick=()=>{if(!E)return;E.cola=[];if(E.m.d[0]==='u')E.m.d=E.m.d[1]==='r'?'dr':'dl';E.haz({s:2,saluda:1,feliz:1})};
-Promise.all([trae('piezas.webp'),fetch('piezas.json').then(q=>q.json()),trae('velvet-dia.webp'),trae('velvet-noche.webp')]).then(([im,j,d,n])=>{
- Mono.carga(im,j);dia=d;noche=n;E=window.monito=new Escena(dia,r);const[x,y]=punto(2600,1560);E.m.x=x;E.m.y=y;E.m.d='dr';E.haz({s:.6},{s:2.2,saluda:1,feliz:1});hora();pinta();$('carga').remove();
- const c=$('foro'),t=c.getContext('2d'),cam=E.cam;let antes=0;cam.x=x;
+function hora(){L.pon(esDia?dia:noche);$('hora').textContent=esDia?'Ver de noche':'Ver de día'}
+$('hora').onclick=()=>{esDia=!esDia;if(L)hora()};
+$('azar').onclick=()=>pone({cabeza:azar(Object.keys(ROPA.cabeza)),arriba:azar(CON),abajo:azar(CON),tenis:azar(CON),tintes:{}});
+$('foro').onclick=()=>haz('hola');
+(async()=>{
+ const[d,n]=await Promise.all([trae('lugares/boutique-dia.webp'),trae('lugares/boutique-noche.webp'),Gente.abre('gente/')]);dia=d;noche=n;const per=new Gente.Persona(r);await per.viste();
+ L=window.lugar=new Lugar(esDia?d:n,{tapas:[{y:1215,p:[[594,1222],[633,1212],[634,1302],[594,1322]]}]});yo=window.monito=L.mete(per,...punto(2600,1560),'dr',{vive});L.haz(yo,{s:.6},{s:2.2,acc:'hola'});hora();pinta();$('carga').remove();
+ const c=$('foro'),t=c.getContext('2d'),cam=L.cam;let antes=0;cam.x=yo.x;
  const cuadro=ms=>{
   const k=Math.min(3,devicePixelRatio||1),W=Math.round(c.clientWidth*k),H=Math.round(c.clientHeight*k);if(c.width!==W||c.height!==H){c.width=W;c.height=H}
-  const dt=Math.min(.05,(ms-antes)/1000||0);antes=ms;if(!E.cola.length)vive();if(!quieto)E.avanza(dt);
-  cam.w=Math.max(c.clientWidth<520?400:520,0);cam.w=Math.min(900,cam.w);const alto=cam.w*H/W,f=1-Math.exp(-dt*2.2);
-  cam.x+=(E.m.x-cam.x)*(cam.ya?f:1);cam.y+=(E.m.y-alto*.16-cam.y)*(cam.ya?f:1);cam.ya=1;E.dibuja(t,W,H);requestAnimationFrame(cuadro)};
+  const dt=Math.min(.05,(ms-antes)/1000||0);antes=ms;if(!quieto||yo.cola.length)L.avanza(dt);
+  cam.w=c.clientWidth<520?400:520;const alto=cam.w*H/W,f=1-Math.exp(-dt*2.2);
+  cam.x+=(yo.x-cam.x)*(cam.ya?f:1);cam.y+=(yo.y-alto*.16-cam.y)*(cam.ya?f:1);cam.ya=1;L.dibuja(t,W,H);requestAnimationFrame(cuadro)};
  requestAnimationFrame(cuadro);
-}).catch(()=>{$('carga').textContent='No se pudo abrir la boutique. Recarga la página.'});
+})().catch(e=>{console.error(e);$('carga').textContent='No se pudo abrir la boutique. Recarga la página.'});
 }
 </script>
 </body>
