@@ -1,6 +1,6 @@
 # Pixel Vivo: fondo de pantalla vivo
 
-Tres escenarios en pixel art para el Galaxy S26 Ultra (1440x3120) que siguen la hora real, con un personaje que tiene vida propia.
+Tres escenarios en pixel art para el Galaxy S26 Ultra que siguen la hora real, con un personaje que tiene vida propia.
 
 - **Azotea**: ciudad de neón, dibujada toda por código en 240x520 y agrandada x6.
 - **Montaña**: pueblo nevado con esquiadores. El paisaje se pintó con Higgsfield a cuatro horas del día y todo lo que se

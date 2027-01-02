@@ -7,7 +7,7 @@ import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Rect;
 
-/** Pasa el escenario a un Canvas, agrandado a multiplos enteros para que cada pixel quede cuadrado. */
+/** Pasa el escenario a un Canvas, agrandado sin suavizar para que se vea el pixel. */
 final class Pintor {
     /** Vuelta larga: las nubes alcanzan a cruzar toda la pantalla. */
     private static final double CICLO = 240;
@@ -90,14 +90,18 @@ final class Pintor {
         return px;
     }
 
-    /** Escala entera que cubre la pantalla; lo que sobra se recorta parejo. En 1440x3120 es exacto. */
+    /**
+     * La escala justa para llenar la pantalla; lo que sobra se recorta parejo. No se redondea a un entero: en 1080x2340, que
+     * es la resolucion normal de Samsung, a la cafeteria le tocan 2.25 y con 3 se perdia la cuarta parte.
+     */
     void acomoda(int ancho, int alto) {
         this.ancho = ancho;
         this.alto = alto;
         if (mundo == null) return;
-        int w = mundo.vista.w, h = mundo.vista.h, k = Math.max((ancho + w - 1) / w, (alto + h - 1) / h);
-        int x = (ancho - w * k) / 2, y = (alto - h * k) / 2;
-        destino.set(x, y, x + w * k, y + h * k);
+        int w = mundo.vista.w, h = mundo.vista.h;
+        double k = Math.max(ancho / (double) w, alto / (double) h);
+        int dw = (int) Math.round(w * k), dh = (int) Math.round(h * k), x = (ancho - dw) / 2, y = (alto - dh) / 2;
+        destino.set(x, y, x + dw, y + dh);
     }
 
     /** Verdadero si le tocaron al gato, que es como se cambia de escenario. */
