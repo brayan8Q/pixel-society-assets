@@ -1,6 +1,6 @@
 # junta lo exportado en el catalogo de la pagina y cambia las hojas
 import json,os,glob,shutil,sys
-SAL,DES='sal','../../monito/gente/'
+SAL,DES='sal5','/home/user/pixel-society-assets/ciudad-pixel/monito/gente/'
 C={}
 for f in sorted(glob.glob(SAL+'/*.json')):
     n=os.path.basename(f)[:-5]

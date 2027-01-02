@@ -15,3 +15,10 @@ Cada cabeza, prenda y par de tenis es una pieza 3D aparte, montada en el mismo e
 ## Muebles con profundidad
 
 Un banco alto no se pinta en el fondo: es una pieza 3D mas (`banco-oro`, `banco-neon` y `banco-madera` en `retoque.py`, junto a las cosas de mano) y sale en las mismas hojas, en las posturas que empiezan con `bn`. Asi el motor junta banco y persona punto por punto segun lo cerca que esta cada uno: las piernas pasan por detras de las patas y el cuerpo queda encima del cojin. El mismo banco se dibuja solo cuando nadie lo ocupa (`Gente.mueble`). El `tarro` se lleva en lugar de la copa, con las mismas posturas.
+
+## Caminar con algo en la mano y la tablet
+
+- `lf0..11` y `la0..11` son el paso normal con el brazo derecho doblado: la gente sale del mostrador con su pedido
+  (taza, refresco, copa, tarro, rebanada, taco, palomitas). En `poses.py`, `ANDA` dice qué cosas se pueden llevar así.
+- `tab`, `taba` y `stab` son de pie y sentado con la tablet (`COSAS['tablet']` en `retoque.py`).
+- Las hojas nuevas salen en `sal5` con `PYTHONPATH=nb N=3 python3 exporta.py 0 1` y se instalan con `python3 une.py si`.

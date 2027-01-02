@@ -110,12 +110,13 @@ COSAS['banco-oro']=('piso',banco4,[((218,172,84),'otro'),((236,196,110),'otro'),
 COSAS['banco-neon']=('piso',banco1,[((150,150,178),'otro'),((250,84,196),'otro'),((74,58,120),'otro')])
 COSAS['banco-madera']=('piso',banco4,[((112,68,42),'otro'),((176,132,64),'otro'),((150,30,36),'otro'),((196,52,54),'otro')])
 COSAS['tarro']=('md',lambda:junta(torno([(1.55,0),(1.75,4.3)],c=[1,1,1],centro=(2.1,0,-1.3)),torno([(1.85,0),(1.7,1.1)],c=2,centro=(2.1,0,3.)),*[palo((2.1,-1.7,-.4+1.2*i),(2.1,-2.9,.2+.6*i),.32,3,n=4) for i in(0,2)],palo((2.1,-2.9,.2),(2.1,-2.9,1.4),.32,3,n=4)),[((240,170,52),'otro'),((252,246,232),'otro'),((226,230,238),'otro')])
+COSAS['tablet']=('mi',lambda:junta(caja((1.2,-5.6,-.8),(1.8,.6,4.4),1),caja((1.05,-5.3,-.5),(1.25,.3,4.1),2)),[((52,56,70),'otro'),((150,222,246),'otro')])
 MUEBLES={n for n,v in COSAS.items() if v[0]=='piso'}
 def cosa(n,J,o):
     """la cosa ya puesta en la mano, en el mundo"""
-    m,f,pal=COSAS[n]; V,F,c=f(); N=normales(V,F); B=arma(J,o,J); L=[]
+    m,f,pal=COSAS[n]; V,F,c=f(); N=normales(V,F); o=dict(o); m=o.pop('_mano',m) if m in('md','mi') else (o.pop('_mano',0),m)[1]; B=arma(J,o,J); L=[]
     for h in(('md','mi') if m=='mm' else (m,)):
         if h=='piso': L.append((V,F,c)); continue
         if h=='torso': T=B['torso'] if 'torso' in B else np.eye(4); L.append((V@T[:3,:3].T+T[:3,3]-T[:3,:3]@[0,0,0],F,c)); continue
-        w=J['muneca'+h[1]]; q=w+(w-J['codo'+h[1]])/np.linalg.norm(w-J['codo'+h[1]])*1.9; p=(B[h]@np.r_[q,1])[:3]; X=V if n!='celular' else V@eje((0,1,0),.35).T; L.append((X+p,F,c))
+        w=J['muneca'+h[1]]; q=w+(w-J['codo'+h[1]])/np.linalg.norm(w-J['codo'+h[1]])*1.9; p=(B[h]@np.r_[q,1])[:3]; X=V if n not in('celular','tablet') else V@eje((0,1,0),.35).T; L.append((X+p,F,c))
     V,F,c=junta(*L); return dict(v=V,F=F,c=c,pal=pal,piel=(0,0,0))

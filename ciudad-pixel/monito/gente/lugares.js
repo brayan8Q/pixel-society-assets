@@ -51,11 +51,11 @@ L.disco={nombre:'Disco',titulo:'Prisma, discoteca',que:'Pista de luces, DJ en ca
   {y:870,p:[[129,837],[152,831],[160,820],[172,817],[212,797],[215,792],[252,775],[262,781],[280,762],[315,775],[320,770],[325,742],[342,732],[360,742],[360,780],[370,787],[370,865],[187,935],[130,905]]},
   {y:976,p:[[790,942],[835,919],[882,942],[882,952],[835,978],[790,952]]}]};
 }
-{ const E=.62,cinta=(id,n,x,y)=>({id,n,pie:[x+60,y+46],p:[x,y],z:10,mira:'ul',hace:['corre'],t:[20,42],w:2});
+{ const E=.62,cinta=(id,n,x,y)=>({id,n,pie:[x+66,y+30],p:[x,y],z:8,mira:'ul',hace:['corre'],t:[20,42],w:2});   // p: el centro de la banda
 L.gym={nombre:'Gimnasio',titulo:'Titan, gimnasio',que:'Caminadoras frente al ventanal, mancuernas junto al espejo y espacio para boxear. El entrenador va de un lado a otro.',esc:E,cuantos:8,
  nodos:{calle:[905,1255],ban:[700,1292],puerta:[660,1215],centro:[520,1060],cintas:[420,935],pesas:[600,955],izq:[290,1040]},
  ligas:['calle-ban','ban-puerta','puerta-centro','centro-cintas','centro-pesas','centro-izq','cintas-izq','cintas-pesas'],entradas:['calle'],
- sitios:[cinta('t1','izq',214,868),cinta('t2','cintas',287,836),cinta('t3','cintas',352,803),cinta('t4','cintas',420,770),
+ sitios:[cinta('t1','izq',209,900),cinta('t2','cintas',278,867),cinta('t3','cintas',345,834),cinta('t4','cintas',413,801),
   {id:'w1',n:'pesas',p:[560,930],mira:'dl',hace:['pesa'],t:[14,30],w:2},{id:'w2',n:'pesas',p:[640,972],mira:'dr',hace:['pesa'],t:[14,30],w:2},{id:'w3',n:'pesas',p:[612,1052],mira:'dl',hace:['pesa','brazos'],t:[14,30]},
   {id:'x1',n:'centro',p:[430,1012],mira:'dr',hace:['box'],t:[12,26]},{id:'x2',n:'izq',p:[350,1092],mira:'dl',hace:['brazos','box'],t:[12,26]},
   {id:'l1',n:'izq',p:[228,1032],mira:'dl',hace:['pesa'],t:[14,28]},{id:'a1',n:'izq',p:[122,962],mira:'dr',hace:['toma','cel']},
@@ -172,9 +172,9 @@ L.parque={nombre:'Parque',titulo:'Parque del lago',que:'Lago con cascada y puent
  nodos:{calle:[905,1255],ban:[760,1270],puerta:[690,1195],plaza:[600,1130],centro:[450,1040],norte:[500,890],lago:[380,900],juegos:[700,950],oeste:[235,1010]},
  ligas:['calle-ban','ban-puerta','puerta-plaza','plaza-centro','centro-norte','centro-oeste','norte-lago','norte-juegos','plaza-juegos','oeste-lago'],entradas:['calle'],
  sitios:[{id:'r1',n:'plaza',p:[640,1110],ronda:V,corre:true,vueltas:2,mira:'dr',hace:['corre'],w:3},{id:'r2',n:'centro',p:[450,930],ronda:[...V.slice(3),...V.slice(0,3)],corre:true,vueltas:3,mira:'dl',hace:['corre'],w:3},
-  {id:'g1',n:'norte',p:[545,842],mira:'ur',hace:['quieto','cel']},{id:'k1',n:'norte',p:[445,802],mira:'ul',hace:['quieto','toma']},{id:'d1',n:'lago',p:[352,853],mira:'ul',hace:['quieto']},
+  {id:'g1',n:'norte',p:[545,842],mira:'ur',hace:['quieto','cel']},{id:'k1',n:'norte',p:[445,802],mira:'ul',hace:['quieto','toma']},{id:'d1',n:'lago',pie:[396,876],p:[352,853],mira:'ul',hace:['quieto']},
   {id:'p1',n:'oeste',p:[225,985],mira:'ul',hace:['quieto','cel']},{id:'j1',n:'juegos',p:[640,908],mira:'ur',hace:['quieto','habla']},{id:'h1',n:'juegos',p:[738,1040],mira:'ur',hace:['toma','quieto']},
-  {id:'n1',n:'juegos',p:[806,884],mira:'ur',hace:['quieto','cel','toma']},
+  {id:'n1',n:'norte',p:[500,885],mira:'ur',hace:['quieto','cel','toma']},
   {id:'c1',n:'centro',p:[410,1052],mira:'ul',hace:['quieto','baila','toma'],t:[16,34],w:2},{id:'c2',n:'centro',p:[462,1018],mira:'ul',hace:['quieto','toma'],t:[16,34]}],
  personal:[{ropa:viste('guero','varsity'),puestos:[{p:[335,1005],mira:'dr',hace:['guit'],t:[60,120]}]},{ropa:viste('hongo','bomber'),puestos:[{p:[772,1002],mira:'dl',hace:['quieto','hola','trabaja'],t:[20,40]}]}],
  tapas:[]};
@@ -200,6 +200,29 @@ L.boutique={nombre:'Boutique',titulo:'Velvet, boutique',que:'Percheros con ropa 
  personal:[{ropa:viste('coleta','crema','turquesa','crema'),puestos:[{p:[800,915],z:10,mira:'dl',hace:['trabaja','quieto','habla'],t:[20,40]}]},
   {ropa:viste('trenzas','turquesa'),puestos:[{p:[560,1005],mira:'ur',hace:['trabaja','quieto'],t:[10,20]},{p:[305,935],mira:'ul',hace:['quieto','habla'],t:[8,16]},{p:[440,985],mira:'dr',hace:['quieto','hola'],t:[6,12]}]}],
  tapas:[{y:985,p:[[690,850],[732,824],[826,866],[826,1002],[690,942]]},{y:990,p:[[826,866],[900,835],[900,1002],[826,1002]]},{y:1215,p:[[594,1222],[633,1212],[634,1302],[594,1322]]}]};
+}
+// El ambiente de cada lugar (lo dibuja ambiente.js): `vidrios` son los cristales por donde se ve la lluvia y `fx` lo propio
+// del lugar. Las luces no se apuntan: se buscan solas en la pintura de noche.
+{ const R=(x,y,w,h)=>[[x,y],[x+w,y],[x+w,y+h],[x,y+h]],A=(k,o)=>Object.assign(L[k],o);
+A('gym',{vidrios:[[[80,575],[400,478],[400,675],[80,795]]],fx:[[209,892],[278,859],[345,826],[413,793]].map(c=>({t:'banda',c}))});
+A('pizza',{vidrios:[R(298,470,96,180)],fx:[{t:'fuego',p:[222,772],r:30},{t:'humo',p:[455,668],n:3,alto:36},{t:'humo',p:[520,690],n:3,alto:36}]});
+A('tacos',{vidrios:[R(140,615,80,140)],fx:[{t:'fuego',p:[560,640],r:22},{t:'humo',p:[600,748]},{t:'humo',p:[645,766]},{t:'pantalla',pol:R(424,458,62,54),modo:'tv'}]});
+A('bar',{vidrios:[R(25,610,75,125),R(278,492,72,198)],fx:[{t:'destellos',r:[411,585,72,115],n:6},{t:'notas',p:[350,655]}]});
+A('banco',{vidrios:[R(338,462,56,180),R(0,585,68,123)],fx:[{t:'destellos',r:[135,655,95,140],n:8,c:'255,243,176'}]});
+A('barberia',{vidrios:[R(0,615,74,93)],fx:[{t:'poste',r:[617,548,22,76]},{t:'poste',r:[491,1316,22,52],frente:true}]});
+A('boutique',{vidrios:[R(238,470,112,198)],fx:[{t:'destellos',r:[774,848,80,48],n:4}]});
+A('agencia',{vidrios:[[[0,615],[378,525],[378,690],[0,780]]],fx:[{t:'aro',c:[455,1077],rx:200,ry:99},{t:'destellos',r:[60,830,220,120],n:3},{t:'destellos',r:[220,700,200,150],n:3},{t:'destellos',r:[480,745,240,120],n:3}]});
+A('tranvia',{vidrios:[R(98,612,317,120),R(438,566,282,158)],fx:[{t:'pasa'}]});
+A('cine',{fx:[{t:'pantalla',pol:[[100,606],[295,549],[295,727],[100,803]],modo:'cine'},{t:'proy',de:[437,640],a:[[295,560],[295,720]]},{t:'brinca',r:[622,640,44,40]}]});
+A('disco',{fx:[{t:'pista',rombo:[[463,896],[806,1060],[463,1228],[120,1060]],n:6},{t:'pantalla',pol:[[100,606],[302,549],[302,727],[100,800]]},{t:'destellos',r:[425,470,45,45],n:5},
+  {t:'haz',p:[334,533],a:1.2,c:'255,79,216'},{t:'haz',p:[447,500],a:1.6,c:'79,227,255',v:.9},{t:'haz',p:[600,470],a:1.95,c:'180,107,255',v:.55},{t:'haz',p:[250,560],a:.95,c:'107,255,154',v:.8}]});
+A('billar',{fx:[{t:'pantalla',pol:R(823,815,69,175),a:.13},{t:'notas',p:[857,818]}]});
+A('plaza',{fx:[{t:'escalera',de:[866,851],a:[790,670],ancho:26},{t:'destellos',r:[60,620,250,230],n:5}]});
+// donde se pide y que dan (lo usa Vida.pide), y quien saca la tablet
+A('pizza',{pide:{en:['m1','m2','m3'],da:{pizza:'rebanada',toma:'refresco'}}});A('tacos',{pide:{en:['m1','m2','m3'],da:{taco:'taco',toma:'refresco'}}});A('cine',{pide:{en:['k1','k2','k3'],da:{come:'palomitas',toma:'refresco'}}});
+A('plaza',{pide:{en:['h1'],da:{toma:'refresco',bebe:'taza'}}});A('parque',{pide:{en:['h1'],da:{toma:'refresco'}}});
+for(const[k,ids,a]of[['tranvia',['l1','l2','l3','l4','f1','f2','f3'],'stablet'],['plaza',['b1','b3','b4'],'stablet'],['agencia',['d1'],'stablet'],['agencia',['w2','o2'],'tablet'],['parque',['g1'],'tablet'],['banco',['c1'],'tablet']])for(const q of L[k].sitios)if(ids.includes(q.id))q.hace=[...q.hace,a];
+A('parque',{intemperie:true,fx:[{t:'agua',pol:[[75,800],[170,770],[300,790],[395,840],[330,900],[240,935],[150,910],[80,860]]},{t:'cascada',r:[148,705,58,85]},{t:'petalos',de:[[250,560],[750,620]]},{t:'luciernagas',r:[60,760,780,420],n:12}]});
 }
 G.LUGARES=L;
 })(window);

@@ -51,6 +51,10 @@ def lista(J):
     L['bnf']=(banco(J),FR); L['bna']=(banco(J),AT)
     for n in range(2): dos(('bncopa',n),banco(J,d=(8.8,-4.5,B+11.8) if n==0 else (10.,-1.5,B+23.6),asiente=-.16*n)); dos(('bncel',n),banco(J,d=(8.2,-3.4,B+15.2+.25*n),asiente=.1))
     for n in range(4): w=np.sin(n/4*2*np.pi); dos(('bnplat',n),banco(J,i=(8.,6.+w,B+8.3+1.5*w),d=(8.5,-6.,B+9.8-1.5*w),asiente=-.06+.05*w))
+    for n in range(12):   # camina con algo en la mano derecha (un vaso, una rebanada): el brazo doblado y quieto
+        for k,a_,v in(('lf',(1,.2),FR),('la',(1,0),AT)): o=paso(J,n/12,*a_); o['manod']=manos(J,(1.2,10.6,19.5),(8.4,-5.,24.5))['manod']; o['_mano']='md'; L['%s%d'%(k,n)]=(o,v)
+    for n in range(2):   # con la tablet: la detiene la izquierda y la derecha toca la pantalla
+        dos(('tab',n),quieto(J,**{**manos(J,(8.2,3.4,24.6),(8.9,-1.6,25.8+.9*n)),'asiente':.12})); L['stab%d'%n]=(sentado(J,i=(8.2,3.4,24.),d=(8.9,-1.6,25.2+.9*n),asiente=.12),FR)
     for n in range(4):   # boxeo: guardia, recto de izquierda, guardia, recto de derecha
         g=[(7.,3.6,30.),(7.,-3.6,30.)]; g[0]=(15.5,1.6,31.) if n==1 else g[0]; g[1]=(15.5,-1.6,31.) if n==3 else g[1]
         dos(('box',n),quieto(J,**{**manos(J,*g),'tuerce':{1:-.3,3:.3}.get(n,0),'baja':.9,'echa':.1,'piei':(2.2,.8,0),'pied':(-2.2,-.8,0),'codoi':(-.2,1,-.6),'codod':(-.2,-1,-.6)}))
@@ -62,4 +66,9 @@ def lista(J):
     return L
 LLEVA={'cel':'celular','scel':'celular','bebe':'taza','toma':'refresco','come':'palomitas','pesa':'pesas','guit':'guitarra','copa':'copa','scopa':'copa','pizza':'rebanada','taco':'taco'}   # que lleva en la mano cada postura
 LLEVA.update(bncopa='copa',bncel='celular'); LLEVA.update({k+'a':v for k,v in LLEVA.items() if k in('cel','bebe','toma','come','copa','scopa','bncopa','bncel')})
+LLEVA.update(tab='tablet',taba='tablet',stab='tablet'); ANDA=('taza','refresco','copa','rebanada','taco','palomitas'); LLEVA.update(lf=ANDA,la=ANDA)   # lo que se puede llevar caminando
 TAMBIEN={'tarro':'copa'}   # cosas que se pueden llevar en lugar de otra, con las mismas posturas
+
+def va(k,n):
+    """si la cosa n sale en la postura k"""
+    v=LLEVA.get(k.rstrip('0123456789')); return TAMBIEN.get(n,n) in (v if isinstance(v,tuple) else (v,))

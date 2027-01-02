@@ -6,7 +6,7 @@ const li=c=>(c/=255)<=.04045?c/12.92:((c+.055)/1.055)**2.4,si=c=>255*(c<=.003130
 const lab=([r,v,b])=>{r=li(r);v=li(v);b=li(b);const x=f((.4124*r+.3576*v+.1805*b)/.95047),y=f(.2126*r+.7152*v+.0722*b),z=f((.0193*r+.1192*v+.9505*b)/1.08883);return[116*y-16,500*(x-y),200*(y-z)]};
 const rgb=([L,a,b])=>{const y=(L+16)/116,X=g(a/500+y)*.95047,Y=g(y),Z=g(y-b/200)*1.08883;return[3.2406*X-1.5372*Y-.4986*Z,-.9689*X+1.8758*Y+.0415*Z,.0557*X-.204*Y+1.057*Z].map(c=>Math.min(255,Math.max(0,si(Math.max(0,c)))))};
 const hex=h=>Array.isArray(h)?h:[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
-const PARTES=['cabeza','arriba','abajo','tenis'],LLEVA={cel:'celular',scel:'celular',bebe:'taza',toma:'refresco',come:'palomitas',pesa:'pesas',guit:'guitarra',copa:'copa',scopa:'copa',pizza:'rebanada',taco:'taco',cela:'celular',bebea:'taza',tomaa:'refresco',comea:'palomitas',copaa:'copa',scopaa:'copa',bncopa:'copa',bncopaa:'copa',bncel:'celular',bncela:'celular'},SUPLE={tarro:'copa'},MUE=new Map(),Gente={base:'',datos:null,hojas:new Map(),cosas:{},MUJER,ESC,PARTES,LLEVA,lab,rgb};
+const PARTES=['cabeza','arriba','abajo','tenis'],LLEVA={cel:'celular',scel:'celular',bebe:'taza',toma:'refresco',come:'palomitas',pesa:'pesas',guit:'guitarra',copa:'copa',scopa:'copa',pizza:'rebanada',taco:'taco',cela:'celular',bebea:'taza',tomaa:'refresco',comea:'palomitas',copaa:'copa',scopaa:'copa',bncopa:'copa',bncopaa:'copa',bncel:'celular',bncela:'celular',tab:'tablet',taba:'tablet',stab:'tablet'},SUPLE={tarro:'copa'},MUE=new Map(),Gente={base:'',datos:null,hojas:new Map(),cosas:{},MUJER,ESC,PARTES,LLEVA,lab,rgb};
 const nom=(p,n,s)=>p+'-'+n+'-'+s;
 const tabla=pal=>{const l=new Uint8Array((pal.length+1)*12);pal.forEach(([c],i)=>{for(let s=0;s<4;s++)for(let k=0;k<3;k++)l[(i+1)*12+s*3+k]=Math.min(255,c[k]*LUZ[s])});return l};
 // abre el catalogo y trae de una vez las cosas que se llevan en la mano, que son chicas
@@ -40,7 +40,8 @@ class Persona{
   // un cuadro ya armado: {c, x, y} con x,y desde el punto entre los pies
   // m: {lleva: lo que trae en la mano en vez de lo de siempre, mueble: el banco en que esta sentado}
   cuadro(pose,parpadea,solo,m){
-    const ll=LLEVA[pose.replace(/\d+$/,'')],tr=m&&m.lleva&&SUPLE[m.lleva]===ll?m.lleva:ll,mu=m&&m.mueble&&pose.startsWith('bn')?m.mueble:'',k=pose+(parpadea?'*':'')+(solo||'')+'|'+(tr||'')+'|'+mu;let o=this.cua.get(k);if(o)return o;
+    const pre=pose.replace(/\d+$/,''),ll=LLEVA[pre],tr=pre==='lf'||pre==='la'?(m&&m.lleva)||'':m&&m.lleva&&SUPLE[m.lleva]===ll?m.lleva:ll,   // lf, la: camina con lo que trae
+    mu=m&&m.mueble&&pose.startsWith('bn')?m.mueble:'',k=pose+(parpadea?'*':'')+(solo||'')+'|'+(tr||'')+'|'+mu;let o=this.cua.get(k);if(o)return o;
     const ex=solo?[]:[tr&&Gente.cosas[tr+'-'+this.sexo],mu&&Gente.cosas[mu+'-'+this.sexo]].filter(z=>z&&z.poses[pose]),P=solo?this.P.filter(z=>z.p===solo):[...this.P,...ex];this.cua.set(k,o=arma(P,pose,parpadea));return o}
 
 }

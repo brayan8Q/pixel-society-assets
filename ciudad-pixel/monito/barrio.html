@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>El barrio por dentro</title>
-<meta name="claude:search" content="Los lugares del barrio pixel vistos por dentro y con gente viviendo en ellos: bar, discoteca, cine, gimnasio, banco, barbería, boutique, pizzería, taquería, billar, agencia de autos, plaza, parque y tranvía. Los personajes entran, se sientan, toman algo, platican, bailan, hacen pesas y se van, de día o de noche. También: fondo de pantalla viviente, ciudad isométrica, tamagotchi, monitos.">
+<meta name="claude:search" content="Los lugares del barrio pixel vistos por dentro y con gente viviendo en ellos: bar, discoteca, cine, gimnasio, banco, barbería, boutique, pizzería, taquería, billar, agencia de autos, plaza, parque y tranvía. Los personajes entran, piden en el mostrador, se llevan lo suyo, se sientan, platican, bailan, hacen pesas y se van, de día o de noche. Con lluvia en los cristales, luces que parpadean, fuego, vapor y más ambiente. También: fondo de pantalla viviente, ciudad isométrica, tamagotchi, monitos.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700&family=Jersey+10&display=swap">
 <style>
@@ -19,7 +19,8 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 .todo{display:grid;max-width:1240px;margin:auto}
 .foro{position:relative;height:clamp(400px,66svh,760px);background:#1d1420;overflow:hidden}
 #foro{width:100%;height:100%;display:block;cursor:pointer;touch-action:manipulation}
-.arriba{position:absolute;inset:12px 12px auto auto;display:flex;gap:8px}
+.arriba{position:absolute;inset:12px 12px auto 12px;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;pointer-events:none}
+.arriba .btn{pointer-events:auto}
 .arriba .btn{background:var(--card)}
 #carga{position:absolute;inset:auto 12px 12px 12px;padding:8px 14px;border-radius:10px;font-weight:700;color:#43122a;background:#fff3ee;width:fit-content}
 .lado{background:var(--card);padding:16px 16px 28px;display:grid;gap:14px;align-content:start}
@@ -37,7 +38,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 </head>
 <body>
 <main class="todo">
-<section class="foro"><canvas id="foro" role="img" aria-label="Un lugar del barrio visto por dentro, con gente."></canvas><div class="arriba"><button class="btn" id="cerca" type="button" aria-pressed="false">Acercar</button><button class="btn" id="hora" type="button"></button></div><div id="carga" role="status">Abriendo…</div></section>
+<section class="foro"><canvas id="foro" role="img" aria-label="Un lugar del barrio visto por dentro, con gente."></canvas><div class="arriba"><button class="btn" id="cerca" type="button" aria-pressed="false">Acercar</button><button class="btn" id="lluvia" type="button" aria-pressed="false">Lluvia</button><button class="btn" id="hora" type="button"></button></div><div id="carga" role="status">Abriendo…</div></section>
 <section class="lado">
 <h1>El barrio por dentro</h1>
 <div><h2 id="nombre"></h2><p id="que"></p></div>
@@ -48,6 +49,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 </main>
 <script src="gente/gente.js"></script>
 <script src="gente/lugar.js"></script>
+<script src="gente/ambiente.js"></script>
 <script src="gente/vida.js"></script>
 <script src="gente/lugares.js"></script>
 <script>
@@ -66,12 +68,13 @@ function pinta(){
 }
 async function abre(k){
  const mio=++turno;cual=k;try{localStorage.setItem('barrio-lugar',k)}catch(e){}pinta();$('carga').hidden=false;$('carga').textContent='Abriendo '+LUGARES[k].nombre.toLowerCase()+'…';
- try{const[d,n]=await Promise.all([trae('lugares/'+k+'-dia.webp'),trae('lugares/'+k+'-noche.webp')]);if(mio!==turno)return;
-  if(V)V.cierra();dia=d;noche=n;const D=prueba(LUGARES[k]);L=window.lugar=new Lugar(esDia?d:n,{esc:D.esc,tapas:D.tapas,sitios:D.sitios});L.pon(esDia?d:n);V=window.vida=new Vida(L,D);sigo=null;await V.abre(quieto,Q.has('llena'));if(mio!==turno)return;
+ try{const[d,n,pi]=await Promise.all([trae('lugares/'+k+'-dia.webp'),trae('lugares/'+k+'-noche.webp'),trae('lugares/'+k+'-piso.png').catch(()=>null)]);if(mio!==turno)return;
+  if(V)V.cierra();dia=d;noche=n;const D=prueba(LUGARES[k]);L=window.lugar=new Lugar(esDia?d:n,{esc:D.esc,tapas:D.tapas,sitios:D.sitios,piso:pi});L.pon(esDia?d:n);L.amb=new Ambiente(L,D);L.amb.pon(esDia,d,n);if(Q.has('lluvia'))L.amb.lluvia(true,true);V=window.vida=new Vida(L,D);sigo=null;await V.abre(quieto,Q.has('llena'));if(mio!==turno)return;
   if(quieto)for(let i=0;i<6;i++)L.avanza(.02);$('carga').hidden=true;$('foro').dataset.listo=k}
  catch(e){console.error(e);if(mio===turno)$('carga').textContent='No se pudo abrir. Toca otra vez el lugar.'}
 }
-$('hora').onclick=()=>{esDia=!esDia;if(L)L.pon(esDia?dia:noche);pinta()};
+$('hora').onclick=()=>{esDia=!esDia;if(L){L.pon(esDia?dia:noche);L.amb.dia=esDia}pinta()};
+$('lluvia').onclick=()=>{if(L&&L.amb)L.amb.lluvia(!L.amb.llueve)};
 $('cerca').onclick=()=>{cerca=!cerca;if(cerca&&!sigo&&V)sigo=V.gente.find(g=>g.ver>.5)||null;pinta()};
 $('foro').onclick=e=>{if(!L||!L.vista)return;const r=$('foro').getBoundingClientRect(),k=$('foro').width/r.width,[z,ox,oy]=L.vista,x=((e.clientX-r.left)*k-ox)/z,y=((e.clientY-r.top)*k-oy)/z;
  let m=null,dm=130;for(const g of L.gente){if(g.ver<.5)continue;const d=Math.hypot(g.x-x,g.y-70*L.esc-g.z-y);if(d<dm){dm=d;m=g}}if(m){sigo=m;cerca=true;if(!quieto)L.brilla(m)}else cerca=false;pinta()};
@@ -80,6 +83,7 @@ function cuadro(ms){
  const k=Math.min(3,devicePixelRatio||1),W=Math.round(c.clientWidth*k),H=Math.round(c.clientHeight*k);if(c.width!==W||c.height!==H){c.width=W;c.height=H}
  const dt=Math.min(.05,(ms-antes)/1000||0);antes=ms;
  if(L){if(!quieto){L.avanza(dt);V&&V.avanza(dt)}
+  const bl=$('lluvia'),ll=String(!!(L.amb&&L.amb.llueve));if(bl.dataset.s!==ll){bl.dataset.s=ll;bl.setAttribute('aria-pressed',ll);bl.textContent=ll==='true'?'Quitar lluvia':'Lluvia'}
   const D=LUGARES[cual],v=D.vista||[0,330,900,1470],todo={w:Math.min(900,Math.max(v[2]-v[0],(v[3]-v[1])*W/H)),x:(v[0]+v[2])/2,y:(v[1]+v[3])/2};
   if(sigo&&(sigo.ver<.3||!L.gente.includes(sigo))){sigo=V&&V.gente.find(g=>g.ver>.5&&g.es==='visita')||null}
   const meta=fija?{x:fija[0],y:fija[1],w:fija[2]}:cerca&&sigo?{w:Math.min(todo.w,c.clientWidth<520?430:520),x:sigo.x,y:sigo.y-70*L.esc}:todo,f=cam?1-Math.exp(-dt*3):1;cam=cam||{...meta};cam.w+=(meta.w-cam.w)*f;cam.x+=(meta.x-cam.x)*f;cam.y+=(meta.y-cam.y)*f;Object.assign(L.cam,cam);
