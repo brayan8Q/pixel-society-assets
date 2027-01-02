@@ -4,17 +4,34 @@ CAR={'corto':('CM',136),'chinos':('CM',387),'rastas':('CM',652),'guero':('CM',91
 OTRO={'rastas':{(137,120,106):('pelo',(58,50,52))},'ondas':{(174,75,40):('pelo',None),(125,37,13):('pelo',None),(34,33,35):('fijo',None)},'coleta':{(195,140,99):('pelo',None),(171,105,52):('pelo',None),(58,48,48):('otro',None)},'afro':{(212,191,185):('fijo',None)},'pelon':{(89,45,27):('pelo',None)}}
 def pinta(n):
     import os; f,x=CAR[n]; a=np.asarray(Image.open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../arte/monitos3d/fila-%s.webp'%f)).convert('RGB')).astype(float); k=a.shape[1]/1300; q=a[int(395*k):int(425*k),int((x-40)*k):int((x+40)*k)].reshape(-1,3); l=q.sum(1); q=q[(l>np.quantile(l,.35))&(l<np.quantile(l,.95))]; return np.median(q,0)
+CENTRA={'ondas':3.6}
+def centra(z,dy):
+    """la cabeza quedo corrida respecto al cuello: se recorre todo menos el cuello (que es una pieza suelta, la mas chica)"""
+    from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components
+    V,F=z['V'],z['F']; n=len(V); g=coo_matrix((np.ones(len(F)*3),(np.r_[F[:,0],F[:,1],F[:,2]],np.r_[F[:,1],F[:,2],F[:,0]])),shape=(n,n)); k,e=connected_components(g,directed=False); t=np.bincount(e,minlength=k)
+    cu=[i for i in range(k) if t[i]>20 and np.abs(V[e==i][:,1]).max()<2.6 and V[e==i][:,2].min()<-1.5]; m=~np.isin(e,cu); z['V']=V+np.c_[np.zeros(n),dy*m,np.zeros(n)].astype(V.dtype); print('centra',k,'piezas; cuello',[int(t[i]) for i in cu],'se mueven',int(m.sum()),'de',n)
+PEINA={'ondas':dict(cae=4.5),'trenzas':dict(cae=4.),'rastas':dict(cae=3.5)}
+def peina(z,w,atras=None,ancho=None,cae=None):
+    """acomoda el pelo largo: los mechones de los lados no pasan de la sien (no tapan la cara), no abren de mas, y lo que cuelga sigue al cuerpo"""
+    V=z['V']=z['V'].copy(); y=np.abs(V[:,1])
+    if atras is not None:
+        lim=atras+np.clip((5.6-y)/1.6,0,1)*7; g=np.clip((12.6-V[:,2])/1.6,0,1)*np.clip((V[:,2]+.5)/1.5,0,1)*w; V[:,0]=np.where(V[:,0]>lim,V[:,0]+g*(lim+(V[:,0]-lim)*.2-V[:,0]),V[:,0])
+    if ancho is not None: V[:,1]=np.where(w&(y>ancho),np.sign(V[:,1])*(ancho+(y-ancho)*.4),V[:,1])
+    if cae is not None:
+        t=(w*np.clip((cae-V[:,2])/cae,0,1)).astype(np.float32); z['W']={**{k:v*(1-t) for k,v in z['W'].items()},'melena':t}
 def repasa(c):
     S={}; L=lambda q:L_(q)
     for (n,p),z in c.items():
         z=dict(z); pal=[(list(map(float,a)),m) for a,m in z['pal']]
         if p=='cabeza':
+            if n in CENTRA: centra(z,CENTRA[n])
             o=OTRO.get(n,{}); pal=[(list(map(float,o[t][1] or a)),o[t][0]) if (t:=tuple(round(v) for v in a)) in o else (a,m) for a,m in pal]
             # el tono que mas se ve en la cara, de frente
             i,_,_=ficha(dict(z,pal=pal),paso(ELLOS,0,0),ELLOS,.5); k=np.bincount(i[:150][i[:150]>0],minlength=len(pal)+1)[1:]; pi=[j for j,(a,m) in enumerate(pal) if m=='piel']; j=max(pi,key=lambda q:k[q]); de=L(pal[j][0]); a=L(pinta(n)) if n in CAR else de
             if n in CAR: a=a*.75+de*.25
             pal=[(R_(np.r_[max(a[0]-(9 if n=='pelon' else 26),a[0]+(L(q)[0]-de[0])*.8),a[1:]+(L(q)[1:]-de[1:])*.5]),m) if m=='piel' else (q,m) for q,m in pal]; z['piel']=R_(a); print(n,[round(v) for v in pal[j][0]],'era',[round(v) for v in R_(de)])
             hp=np.array([False]+[m=='pelo' for _,m in pal]); w=np.zeros(len(z['V']),bool); w[np.unique(z['F'][hp[z['c']]])]=1; z['fuera']=(4.5*w*np.clip((3.5-z['V'][:,2])/3.5,0,1)).astype(np.float32) if n not in('pelon',) else np.zeros(len(z['V']),np.float32)
+            if n in PEINA: peina(z,w,**PEINA[n])
         else:
             pal=[(list(z['piel']),m) if m=='piel' else (a,m) for a,m in pal]
             if n=='puffer' and p=='arriba': pal=[((234.,173.,40.),'tela') if round(a[1])==173 else (a,m) for a,m in [(x,y) for x,y in [(list(map(float,q)),w) for q,w in z['pal']]]]; pal=[(list(z['piel']),m) if m=='piel' else (list(a),m) for a,m in pal]

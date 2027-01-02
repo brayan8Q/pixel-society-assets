@@ -44,6 +44,7 @@ def arma(J,o,Q=None):
     Q=Q or J; dif=lambda n:Q[n]
     baja,echa=o.get('baja',0),o.get('echa',0); cad=np.array([o.get('avance',0),0,J['caderai'][2]-baja]); c0=np.array([0,0,J['caderai'][2]]); T=mat(eje((0,1,0),echa)@eje((0,0,1),o.get('tuerce',0)),c0,cad); ap=lambda M,p:(M@np.r_[p,1])[:3]; B={}; ez=(J['cuello'][2]-J['caderai'][2])/(Q['cuello'][2]-Q['caderai'][2]); ey=J['hombroi'][1]/Q['hombroi'][1]; A_=np.diag([1.,ey,ez,1.]); A_[:3,3]=[0,0,J['caderai'][2]-ez*Q['caderai'][2]]; B['torso']=T@A_
     cu=J['cuello']; B['cabeza']=T@mat(eje((0,1,0),-echa*.6+o.get('asiente',-.06))@eje((0,0,1),o.get('voltea',0)),Q['cuello'],cu)
+    B['melena']=T@mat(eje((0,1,0),-echa*.6+o.get('asiente',-.06)*.35)@eje((0,0,1),o.get('voltea',0)*.25),Q['cuello'],cu)   # el pelo que cuelga sigue al cuerpo mas que a la cabeza
     for k,s in(('i',1),('d',-1)):
         H0,R0,T0=J['cadera'+k],J['rodilla'+k],J['tobillo'+k]; H=H0+cad-c0; P=T0+np.array(o['pie'+k]); l=(np.linalg.norm(R0-H0)+np.linalg.norm(T0-R0))/2
         R=dobla(H,P,max(l,np.linalg.norm(P-H)/2),(1,s*.12,.25)); B['t'+k]=hueso(Q['cadera'+k],Q['rodilla'+k],H,R); B['c'+k]=hueso(Q['rodilla'+k],Q['tobillo'+k],R,P); B['p'+k]=mat(eje((0,1,0),o.get('g'+k,0)),Q['tobillo'+k],P)

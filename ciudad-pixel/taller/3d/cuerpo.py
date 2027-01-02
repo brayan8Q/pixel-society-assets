@@ -20,6 +20,7 @@ class Cuerpo:
         """p: matriz 4x4 por hueso"""
         o=np.zeros_like(s.V); h=np.c_[s.V,np.ones(len(s.V))]
         for k,M in p.items():
+            if k not in s.W: continue
             w=s.W[k]; i=np.nonzero(w>1e-4)[0]; o[i]+=w[i,None]*(h[i]@M[:3].T)
         return o
 def mat(R,a,b):
