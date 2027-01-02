@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>La ciudad pixel</title>
+<meta name="claude:search" content="Propuesta visual de una ciudad enorme en pixel art donde viven personajes con vida propia. Se toca un mapa con diez zonas, se ve un barrio de día y de noche con personajes que caminan solos, y hay un clóset para cambiarles cuerpo, pelo, ropa, zapatos y accesorios. También: mapa interactivo, creador de avatar, tamagotchi, ciudad virtual.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700&family=Jersey+10&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#a9d6ea,#2c2350);--ink:light-dark(#2a1426,#f6f0ff);--suave:light-dark(#4b3350,#cbbfe8);--card:light-dark(#fff,#3b3067);--boton:light-dark(#e3f1f8,#4d4080);--linea:light-dark(#2a142622,#ffffff24);--rojo:light-dark(#c8283f,#ff7488);--sol:light-dark(#ffcb3d,#ff9db0);--pasto:light-dark(#cfe6b4,#244648)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Jersey 10",Figtree,monospace;font-weight:400;line-height:.95;margin:0;text-wrap:balance}
+h1{font-size:clamp(52px,9vw,76px)}h2{font-size:clamp(42px,6.5vw,58px)}h3{font-size:29px}
+p{margin:0;max-width:62ch}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:start}
+:focus-visible{outline:3px solid var(--rojo);outline-offset:2px}
+.band{padding-block:clamp(24px,4vw,56px);padding-inline:max(16px,calc(50vw - 600px))}
+.cab{display:grid;gap:8px;margin-bottom:18px}
+.btn{min-height:44px;padding:8px 16px;border-radius:10px;background:var(--card);font-weight:700;box-shadow:0 3px 0 var(--linea)}
+.pie .btn,.closet .btn{background:var(--boton)}
+.btn[aria-pressed=true],.closet .btn[aria-pressed=true],.pie .btn[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.fila{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.dos{display:grid;gap:20px}
+.mapa{position:relative;overflow:hidden;aspect-ratio:4/5;border-radius:14px;background:#8fc4dc}
+.capa{position:absolute;inset:0;transition:transform .7s cubic-bezier(.3,.8,.3,1)}
+.capa img,.capa canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.capa canvas{image-rendering:pixelated;pointer-events:none}
+.pin{position:absolute;translate:-50% -50%;scale:calc(1/var(--k,1));min-height:44px;display:grid;place-items:center;transition:opacity .3s}
+.pin span{background:#fff;color:#2a1426;font-weight:700;font-size:13px;line-height:1;padding:7px 9px;border-radius:8px;white-space:nowrap;box-shadow:0 2px 0 #2a142655}
+.pin[aria-pressed=true] span{background:var(--sol)}
+.cerca .pin:not([aria-pressed=true]){opacity:0;pointer-events:none}
+.pie{background:var(--card);border-radius:14px;padding:14px 16px;margin-top:10px;display:grid;gap:10px}
+.pie p{min-height:1.5em}
+.zonas{display:grid;gap:2px;align-content:start}
+.zona{display:grid;gap:5px;padding:13px 0;border-bottom:1px solid var(--linea);width:100%}
+.zona h3{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
+.ya{font:700 13px/1 Figtree,sans-serif;background:var(--sol);color:#2a1426;padding:5px 7px;border-radius:6px}
+.zona small{font-size:15px;color:var(--suave);line-height:1.45}
+.barrio{background:var(--pasto)}
+.tag{position:absolute;translate:-50% -100%;background:var(--sol);color:#2a1426;font:700 13px/1 Figtree,sans-serif;padding:4px 6px;border-radius:6px;pointer-events:none}
+.sitios{display:grid;gap:0 28px;align-content:start}
+.sitio{padding:11px 0;border-bottom:1px solid var(--linea)}
+.sitio b{display:block}
+.sitio i{font-style:normal;color:var(--suave);display:block;font-size:15px}
+#gente{width:100%;height:220px;display:block;image-rendering:pixelated;margin-block:14px}
+.pasos{display:grid;gap:18px;margin-top:20px}
+.pasos p{margin-top:6px}
+.closet{background:var(--card)}
+.taller{display:grid;gap:14px}
+.escena{background:var(--bg);border-radius:14px;display:grid;justify-items:center;position:relative;overflow:hidden}
+#monito{width:min(100%,300px);aspect-ratio:160/216;image-rendering:pixelated;touch-action:pan-y;cursor:grab;display:block}
+.escena p{text-align:center;font-weight:700;padding:2px 12px 12px}
+.tira{display:flex;gap:8px;overflow-x:auto;padding:3px 3px 10px;margin:-3px}
+.tira>*{flex:none}
+.ops{display:grid;grid-template-rows:auto auto;grid-auto-flow:column;grid-auto-columns:84px;gap:8px;overflow-x:auto;padding:3px 3px 10px;margin:-3px;justify-content:start}
+.op{background:var(--boton);border-radius:10px;padding:4px 4px 7px;display:grid;justify-items:center;gap:2px;font-size:13px;line-height:1.15;text-align:center;align-content:start}
+.op canvas{width:64px;height:64px;image-rendering:pixelated}
+.op[aria-pressed=true]{background:var(--sol);color:#2a1426}
+.col{display:grid;gap:4px;margin-top:6px}
+.col>span{font-weight:700;font-size:14px}
+.sw{width:44px;height:44px;border-radius:10px;border:3px solid var(--card);box-shadow:0 0 0 1px var(--linea)}
+.sw[aria-pressed=true]{box-shadow:0 0 0 3px var(--rojo)}
+.nota{font-size:14px;color:var(--suave)}
+@media(min-width:620px){.sitios{grid-template-columns:repeat(2,minmax(0,1fr))}.pasos{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(min-width:700px){.dos{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:28px}.fijo{position:sticky;top:16px;align-self:start}.taller{grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:24px}.tira{flex-wrap:wrap}.ops{display:flex;flex-wrap:wrap}.op{width:84px}}
+@media(prefers-reduced-motion:reduce){.capa,.pin{transition:none}}
+</style>
+</head>
+<body>
+<section class="band" id="ciudad">
+  <div class="cab"><h1>La ciudad pixel</h1><p>Diez zonas para que tu monito ande a sus anchas. Toca una y acércate.</p></div>
+  <div class="dos">
+    <div class="fijo">
+      <div class="mapa" id="mapa"><div class="capa"><img src="ciudad.webp" alt="Ciudad enorme en pixel art vista desde arriba: montaña nevada, aeropuerto, rascacielos, colonias, parque con lago, estadio, barrio antiguo, cines, feria sobre el muelle y playa"></div></div>
+      <div class="pie"><p id="dice" aria-live="polite">Toca cualquier zona del mapa o de la lista.</p>
+        <div class="fila"><button class="btn" id="antes">Anterior</button><button class="btn" id="sigue">Siguiente</button><button class="btn" id="toda">Ver todo</button></div></div>
+    </div>
+    <div class="zonas" id="zonas"></div>
+  </div>
+</section>
+
+<section class="band barrio" id="barrio">
+  <div class="cab"><h2>Un barrio visto de cerca</h2><p>Las colonias están hechas de barrios como este. El tuyo es el que trae la etiqueta: nadie lo maneja, él escoge a dónde ir y se cambia de ropa según el lugar.</p></div>
+  <div class="dos">
+    <div class="fijo">
+      <div class="mapa" id="vecinos"><div class="capa"><img id="foto" src="barrio-dia.webp" alt="Barrio en pixel art con edificio, cine, gym, casas, parque, boutique, barbería, cafetería, taquería y parada de tranvía"><canvas id="calle" width="560" height="700"></canvas><span class="tag" id="tag">Tu monito</span></div></div>
+      <div class="pie"><p id="anda" aria-live="off"></p>
+        <div class="fila"><button class="btn" id="dia" aria-pressed="true">De día</button><button class="btn" id="noche" aria-pressed="false">De noche</button></div></div>
+    </div>
+    <div class="sitios" id="sitios"></div>
+  </div>
+</section>
+
+<section class="band" id="muchos">
+  <div class="cab"><h2>Cabe muchísima gente</h2><p>Todos salen del mismo clóset y ninguno es igual a otro.</p></div>
+  <canvas id="gente" role="img" aria-label="Multitud de personajes distintos en pixel art"></canvas>
+  <div class="fila"><button class="btn" id="otros">Ver otra gente</button></div>
+  <div class="pasos">
+    <div><h3>Se llena un barrio, se abre otro</h3><p>Cada barrio tendría unas 50 casas. Así la ciudad crece sola, y a tus amigos los pone cerca de ti.</p></div>
+    <div><h3>Lo famoso se abre en copias</h3><p>Si diez mil monitos van al cine, hay muchas salas iguales. El tuyo entra primero a donde estén sus amigos.</p></div>
+    <div><h3>En tu pantalla salen unos 20</h3><p>Como ya pasa en la cafetería. Se ve llena de vida y cuida la pila de tu cel.</p></div>
+  </div>
+</section>
+
+<section class="band closet" id="closet">
+  <div class="cab"><h2>El clóset de tu monito</h2><p>Arrástralo para girarlo. Así anda también en el barrio de arriba, y se cambia solo cuando va al gym o al cine.</p></div>
+  <div class="taller">
+    <div>
+      <div class="escena"><canvas id="monito" width="160" height="216" role="img" aria-label="Tu monito con la ropa que escogiste"></canvas><p id="hace"></p></div>
+      <div class="fila" style="margin-top:10px"><button class="btn" id="azar">Sorpréndeme</button><button class="btn" id="deshacer">Deshacer</button></div>
+    </div>
+    <div>
+      <h3>¿A dónde va?</h3><p class="nota" style="margin:4px 0 8px">Se cambia solo para cada lugar.</p>
+      <div class="tira" id="planes"></div>
+      <h3 style="margin:10px 0 8px">Cámbialo tú</h3>
+      <div class="tira" id="cajones"></div>
+      <div id="cajon"></div>
+    </div>
+  </div>
+</section>
+
+<!-- monito.js es el motor de personajes de la app (Java) pasado a JavaScript; su fuente esta en Closet.java y Persona.java -->
+<script type="module">
+import {viste, cuadro, mini} from './monito.js';
+{
+const $ = i => document.getElementById(i), quieto = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const hex = c => '#' + c.toString(16).padStart(6, '0'), uno = l => l[Math.random() * l.length | 0];
+
+// ---------- la ciudad ----------
+const ZONAS = [
+  ['Centro', 50, 25, 2.5, 'Aquí trabaja, va al banco y sale de compras.', ['Oficinas donde gana su dinero', 'Centro comercial', 'Mueblería', 'Tienda de mascotas', 'Tienda de tecnología', 'Mirador en la torre']],
+  ['Colonias', 20, 42, 2.7, 'Aquí vive, y aquí lo visitan los monitos de tus amigos.', ['Su casa o su depa', 'Casas de tus amigos', 'Gym', 'Barbería', 'Cafetería', 'Taquería', 'Boutique', 'Cine de barrio'], 'Cafetería y azotea ya hechas'],
+  ['Parque central', 44, 56, 2.5, 'Sale a correr, pasea a su perro y se acuesta en el pasto.', ['Lago con lanchas', 'Pista para correr', 'Zona de perros', 'Día de campo', 'Conciertos al aire libre', 'Paseo en barco por el río']],
+  ['Deportes', 85, 54, 2.6, 'Va al partido o se echa una reta con sus amigos.', ['Estadio', 'Canchas de fut y tenis', 'Alberca', 'Pista de atletismo', 'Torneos entre amigos']],
+  ['Barrio antiguo', 17, 74, 2.5, 'Desayuna, curiosea en el mercado y oye música en la plaza.', ['Mercado', 'Panadería', 'Plaza con mariachi', 'Museo', 'Librería', 'Restaurantes']],
+  ['Espectáculos', 64, 73, 2.6, 'De noche sale al cine, al teatro o a cantar.', ['Cines', 'Teatro', 'Arcade', 'Karaoke', 'Antro', 'Sala de conciertos']],
+  ['Feria', 84, 87, 2.7, 'Se sube a los juegos y sale con un peluche.', ['Rueda de la fortuna', 'Montaña rusa', 'Carrusel', 'Juegos con premio', 'Algodón de azúcar']],
+  ['Playa', 41, 92, 2.5, 'Nada, se asolea y en la noche prende una fogata.', ['Mar y camastros', 'Surf', 'Pesca', 'Fogata', 'Renta de lanchas', 'Hotel']],
+  ['Montaña nevada', 20, 12, 2.5, 'Se va de fin de semana a esquiar.', ['Pistas de esquí', 'Teleférico', 'Cabañas', 'Chocolate caliente', 'Muñecos de nieve', 'Pista de hielo'], 'Ya hecha'],
+  ['Aeropuerto', 79, 14, 2.5, 'Se va de viaje y regresa con recuerdos para su casa.', ['Viajes a otras ciudades', 'Recuerdos', 'Postales para tus amigos', 'Destinos nuevos cada temporada']]
+];
+const mapa = $('mapa'), capa = mapa.firstElementChild;
+capa.insertAdjacentHTML('beforeend', ZONAS.map((z, i) => `<button class="pin" data-z="${i}" style="left:${z[1]}%;top:${z[2]}%"><span>${z[0]}</span></button>`).join(''));
+$('zonas').innerHTML = ZONAS.map((z, i) => `<button class="zona" data-z="${i}"><h3>${z[0]}${z[6] ? `<span class="ya">${z[6]}</span>` : ''}</h3><span>${z[4]}</span><small>${z[5].join(' · ')}</small></button>`).join('');
+let zona = -1;
+function acerca(n) {
+  zona = n;
+  const z = ZONAS[n], k = z ? z[3] : 1, lim = 50 * (1 - 1 / k);
+  const x = z ? Math.max(-lim, Math.min(lim, 50 - z[1])) : 0, y = z ? Math.max(-lim, Math.min(lim, 50 - z[2])) : 0;
+  capa.style.transform = `scale(${k}) translate(${x}%,${y}%)`;
+  capa.style.setProperty('--k', k);
+  mapa.classList.toggle('cerca', !!z);
+  document.querySelectorAll('[data-z]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.z === n));
+  $('dice').textContent = z ? z[0] + ': ' + z[4] : 'Toca cualquier zona del mapa o de la lista.';
+}
+document.querySelectorAll('[data-z]').forEach(b => b.onclick = () => {
+  acerca(+b.dataset.z === zona ? -1 : +b.dataset.z);
+  if (b.className === 'zona' && mapa.getBoundingClientRect().top < -80) mapa.scrollIntoView({behavior: quieto ? 'auto' : 'smooth'});
+});
+$('antes').onclick = () => acerca(zona <= 0 ? ZONAS.length - 1 : zona - 1);
+$('sigue').onclick = () => acerca((zona + 1) % ZONAS.length);
+$('toda').onclick = () => acerca(-1);
+
+// ---------- el closet ----------
+// piel, cuerpo, rasgos, pelo, color de pelo, barba, lentes, armazon, arriba, color, segundo color, abajo, color, zapatos, color, cabeza, color, extras, color
+const YO = [2, 0, 0, 0, 0x2a1e20, 1, 0, 0x241a22, 2, 0x6a62c0, 0xf6f0ee, 0, 0x34508c, 0, 0xeeeaf2, 0, 0xc83c44, 1, 0xe0902c];
+const PIEL = [0xf6cfae, 0xe8b48c, 0xd29a6c, 0xb87c52, 0x8f5a3a, 0x643c28];
+const TINTE = [0x2a1e20, 0x4a2c20, 0x7a4a2a, 0xb8743c, 0xe4b864, 0xb84428, 0x9a98a4, 0xf06ea8, 0x5a6ae0, 0x3ca88c];
+const TELA = [0xf6f0ee, 0x26262e, 0x3c4150, 0x8a8c98, 0xc83c44, 0xe0902c, 0xffc840, 0x2f8f6a, 0x3cb4c8, 0x2f78c8, 0x2c3550, 0x6a62c0, 0xd0508c, 0xff9ab8, 0x8a5a3a, 0xd8c0a0];
+const PELOS = [[0, 'Pelón'], [9, 'Rapado'], [1, 'Corto'], [8, 'Copete'], [4, 'Rizado'], [13, 'Afro'], [14, 'Mohicano'], [18, 'Mullet'], [12, 'Rastas'], [10, 'Melena'], [2, 'Largo'], [17, 'Ondas'], [16, 'Fleco'], [5, 'Coleta'], [3, 'Chongo'], [15, 'Dos chongos'], [11, 'Trenzas']];
+const ROPA = [[1, 'Playera'], [2, 'Sudadera'], [0, 'Chamarra'], [3, 'De cuadros'], [5, 'De rayas'], [7, 'Universitaria'], [6, 'Traje'], [8, 'Chaleco'], [9, 'Jersey'], [4, 'De tirantes'], [10, 'Vestido']];
+const CAJONES = [
+  ['Cuerpo', 'todo', [[1, [[0, 'Normal'], [1, 'Delgado'], [2, 'Fuerte'], [3, 'Llenito']]], [2, [[0, 'Rasgos marcados'], [1, 'Rasgos suaves']]]], [['Tono de piel', 0, PIEL]]],
+  ['Pelo', 'cara', [[3, PELOS]], [['Color de pelo', 4, TINTE]]],
+  ['Cara', 'cara', [[5, [[0, 'Sin barba'], [1, 'De tres días'], [2, 'Completa'], [3, 'Bigote'], [4, 'Candado']]], [6, [[0, 'Sin lentes'], [1, 'Lentes'], [2, 'De sol']]]], [['Armazón', 7, TELA]]],
+  ['Arriba', 'pecho', [[8, ROPA]], [['Color', 9, TELA], ['Segundo color', 10, TELA]]],
+  ['Abajo', 'pies', [[11, [[0, 'Pantalón'], [1, 'Short'], [4, 'Deportivo'], [5, 'Cargo'], [2, 'Falda'], [3, 'Falda larga']]]], [['Color', 12, TELA]]],
+  ['Zapatos', 'pies', [[13, [[0, 'Tenis'], [1, 'Botas'], [3, 'De vestir'], [2, 'Sandalias']]]], [['Color', 14, TELA]]],
+  ['Gorras', 'cara', [[15, [[0, 'Nada'], [1, 'Cachucha'], [2, 'Para atrás'], [3, 'Tejido'], [4, 'Vaquero'], [5, 'Boina'], [6, 'Pescador'], [7, 'Corona'], [8, 'De gato'], [9, 'Moño']]]], [['Color', 16, TELA]]],
+  ['Extras', 'pecho', [[17, [[1, 'Audífonos'], [2, 'Mochila'], [4, 'Bufanda'], [8, 'Cadena'], [16, 'Mandil']]]], [['Color', 18, TELA]]]
+];
+// nombre, lo que hace, pose, piso, y lo que se pone
+const PLANES = {
+  casa: ['Su casa', 'En casa, viendo su cel', 6, 1, {8: 5, 9: 0x2c3550, 10: 0xf6f0ee, 11: 4, 12: 0x8a8c98, 13: 2, 14: 0x26262e, 15: 0, 17: 0}],
+  gym: ['El gym', 'En el gym, entrenando', 3, 1, {8: 4, 9: 0x26262e, 11: 1, 12: 0xc83c44, 13: 0, 14: 0xf6f0ee, 15: 0, 17: 1}],
+  cafe: ['La cafetería', 'En la cafetería, con su café', 4, 1, {8: 3, 9: 0x2f8f6a, 10: 0x26262e, 11: 0, 12: 0x3c4150, 13: 1, 14: 0x8a5a3a, 15: 0, 17: 0}],
+  chamba: ['El trabajo', 'En el trabajo, contestando mensajes', 6, 0, {8: 6, 9: 0x2c3550, 10: 0xf6f0ee, 11: 0, 12: 0x26262e, 13: 3, 14: 0x26262e, 15: 0, 17: 0}],
+  cine: ['El cine', 'En el cine, con sus palomitas', 5, 5, {8: 7, 9: 0xc83c44, 10: 0xf6f0ee, 11: 0, 12: 0x2c3550, 13: 0, 14: 0xf6f0ee, 15: 0, 17: 0}],
+  reta: ['La cancha', 'En la cancha, calentando', 1, 2, {8: 9, 9: 0x2f8f6a, 10: 0xf6f0ee, 11: 1, 12: 0xf6f0ee, 13: 0, 14: 0x26262e, 15: 0, 17: 0}],
+  playa: ['La playa', 'En la playa, saludándote', 2, 3, {6: 2, 8: 4, 9: 0xffc840, 11: 1, 12: 0x3cb4c8, 13: 2, 14: 0x8a5a3a, 15: 6, 16: 0xd8c0a0, 17: 0}],
+  nieve: ['La nieve', 'En la nieve, feliz', 8, 4, {8: 8, 9: 0x2f78c8, 10: 0x3c4150, 11: 0, 12: 0x26262e, 13: 1, 14: 0x8a5a3a, 15: 3, 16: 0xe0902c, 17: 4, 18: 0xc83c44}],
+  fiesta: ['La fiesta', 'En la fiesta, bailando', 7, 5, {6: 2, 8: 0, 9: 0x26262e, 10: 0xf6f0ee, 11: 0, 12: 0x3c4150, 13: 0, 14: 0xffc840, 15: 0, 17: 8}]
+};
+const ponte = (d, plan) => { const r = d.slice(); if (plan) for (const k in PLANES[plan][4]) r[k] = PLANES[plan][4][k]; return r; };
+let yo = YO.slice(), plan = '', abierto = 1, atras = [];
+try { const g = JSON.parse(localStorage.getItem('ciudad-pixel-monito')); if (Array.isArray(g) && g.length === YO.length && g.every(Number.isInteger)) yo = g; } catch {}
+const guarda = () => { try { localStorage.setItem('ciudad-pixel-monito', JSON.stringify(yo)); } catch {} };
+
+const lienzo = document.createElement('canvas'), lx = lienzo.getContext('2d');
+lienzo.width = 100; lienzo.height = 142;
+function sello(px, w, h, donde) { donde.putImageData(new ImageData(new Uint8ClampedArray(px.buffer, px.byteOffset, w * h * 4), w, h), 0, 0); }
+function figura(d, que, t, giro, e) { sello(mini(Int32Array.from(d), que, t, giro, e), 100, 142, lx); return lienzo; }
+const ENCUADRE = {todo: [.9, 66], cara: [1.6, 22], pecho: [1.6, 60], pies: [1.6, 76]};
+
+function pintaCajon() {
+  const [, corte, grupos, colores] = CAJONES[abierto];
+  $('cajones').innerHTML = CAJONES.map((c, i) => `<button class="btn" id="caj${i}" aria-pressed="${i === abierto}">${c[0]}</button>`).join('');
+  CAJONES.forEach((c, i) => $('caj' + i).onclick = () => { abierto = i; pintaCajon(); });
+  const todas = grupos.flatMap(([i, ops]) => ops.map(([v, n]) => ({i, v, n, on: i === 17 ? (yo[17] & v) > 0 : yo[i] === v})));
+  $('cajon').innerHTML = `<div class="ops"${todas.length < 6 ? ' style="grid-template-rows:auto"' : ''}>${todas.map((o, k) => `<button class="op" id="op${k}" aria-pressed="${o.on}"><canvas width="64" height="64"></canvas>${o.n}</button>`).join('')}</div>` +
+    colores.map(([n, i, l], g) => `<div class="col"><span>${n}</span><div class="tira">${l.map((c, k) => `<button class="sw" id="sw${g}-${k}" aria-label="${n} ${k + 1}" aria-pressed="${i === 0 ? yo[0] === k : yo[i] === c}" style="background:${hex(c)}"></button>`).join('')}</div></div>`).join('');
+  const [e, y] = ENCUADRE[corte];
+  todas.forEach((o, k) => {
+    const d = yo.slice(), b = $('op' + k);
+    d[o.i] = o.v;
+    if (corte === 'cara' && o.i !== 15) { d[15] = 0; d[17] &= ~1; }
+    b.firstChild.getContext('2d').drawImage(figura(d, 0, 1, o.v === 2 && o.i === 17 ? 2.4 : 0, e), -18, -y);
+    b.onclick = () => cambia(d2 => { d2[o.i] = o.i === 17 ? d2[17] ^ o.v : o.v; });
+  });
+  colores.forEach(([, i, l], g) => l.forEach((c, k) => $(`sw${g}-${k}`).onclick = () => cambia(d => { d[i] = i === 0 ? k : c; })));
+}
+function cambia(f) {
+  atras.push([yo, plan]);
+  if (atras.length > 60) atras.shift();
+  yo = ponte(yo, plan);
+  plan = '';
+  f(yo);
+  refresca();
+}
+function refresca() {
+  const a = document.querySelector('.ops')?.scrollLeft, b = $('cajones').scrollLeft;
+  viste(Int32Array.from(ponte(yo, plan)));
+  pintaCajon();
+  const o = document.querySelector('.ops');
+  if (o && a) o.scrollLeft = a;
+  $('cajones').scrollLeft = b;
+  document.querySelectorAll('[data-p]').forEach(x => x.setAttribute('aria-pressed', x.dataset.p === plan));
+  $('deshacer').disabled = !atras.length;
+  $('deshacer').style.opacity = atras.length ? 1 : .5;
+  guarda();
+}
+$('planes').innerHTML = Object.entries(PLANES).map(([k, p]) => `<button class="btn" data-p="${k}" id="plan-${k}">${p[0]}</button>`).join('');
+document.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { atras.push([yo, plan]); plan = plan === b.dataset.p ? '' : b.dataset.p; refresca(); });
+$('deshacer').onclick = () => { const q = atras.pop(); if (q) { [yo, plan] = q; refresca(); } };
+
+function azaroso() {
+  const ella = Math.random() < .5, piel = Math.random() * 6 | 0, t = () => uno(TELA);
+  const arriba = uno(ella ? [0, 1, 1, 2, 3, 4, 5, 7, 8, 9, 10, 10] : [0, 1, 1, 2, 2, 3, 4, 5, 6, 7, 8, 9]);
+  return [piel, Math.random() < .5 ? 0 : Math.random() * 4 | 0, +ella, uno(ella ? [2, 2, 17, 16, 10, 5, 3, 15, 11, 4, 13] : [0, 9, 1, 1, 8, 8, 4, 13, 14, 18, 12]), Math.random() < .8 ? TINTE[Math.random() * (piel > 3 ? 3 : 7) | 0] : uno(TINTE),
+    ella ? 0 : uno([0, 0, 0, 1, 2, 3, 4]), uno([0, 0, 0, 0, 1, 2]), uno([0x241a22, 0x241a22, 0xc83c44]), arriba, t(), t(), uno(ella ? [0, 0, 1, 2, 3, 4] : [0, 0, 0, 1, 4, 5]), uno([0x34508c, 0x34508c, 0x26262e, 0x3c4150, 0xd8c0a0, t()]),
+    uno([0, 0, 0, 1, 2, 3]), uno([0xf6f0ee, 0x26262e, 0x8a5a3a, t()]), Math.random() < .6 ? 0 : uno(ella ? [1, 3, 5, 6, 8, 9] : [1, 2, 3, 4, 5, 6]), t(), Math.random() < .6 ? 0 : uno([1, 2, 4, 8]), t()];
+}
+$('azar').onclick = () => { atras.push([yo, plan]); plan = ''; yo = azaroso(); refresca(); };
+
+// el monito grande
+const mx = $('monito').getContext('2d');
+let giro = .25, suelta = 0, agarra = null;
+$('monito').onpointerdown = e => { agarra = [e.clientX, giro]; $('monito').setPointerCapture(e.pointerId); };
+$('monito').onpointermove = e => { if (agarra) { giro = agarra[1] - (e.clientX - agarra[0]) / 60; suelta = performance.now(); } };
+$('monito').onpointerup = $('monito').onpointercancel = () => { agarra = null; };
+const SOLO = [[0, 'Aquí, tranquilo'], [2, 'Te está saludando'], [1, 'Ya se va a dar la vuelta'], [6, 'Viendo su cel'], [7, 'Bailando solo']];
+function grande(t) {
+  const s = t / 1000, p = PLANES[plan], q = p ? [s % 11 > 8.5 ? 2 : p[2], p[1]] : SOLO[(s / 5 | 0) % SOLO.length];
+  if (!agarra && t - suelta > 4000) giro += ((q[0] === 1 ? .75 : .2 + .25 * Math.sin(s * .6)) - giro) * .08;
+  sello(cuadro(quieto ? 1 : s, q[0], giro, p ? p[3] : 0), 160, 216, mx);
+  if ($('hace').textContent !== q[1]) $('hace').textContent = q[1];
+}
+
+// ---------- el barrio ----------
+const NODO = {cine: [560, 449], n: [556, 476], a: [500, 490], b: [462, 513], edif: [345, 572], w1: [335, 645], w2: [440, 712], w3: [500, 758], w4: [475, 805], casas: [398, 788], pw: [440, 868], ps1: [520, 905], ps: [575, 948],
+  c: [618, 490], ne: [658, 520], gym: [748, 560], e1: [742, 606], e2: [736, 655], e3: [705, 712], b0: [745, 758], bout: [832, 788], barb: [900, 818], e4: [770, 812], pe: [766, 858], ps2: [690, 885],
+  p1: [560, 872], p2: [610, 832], parque: [592, 790], p4: [565, 735], p5: [612, 680], s: [572, 1000], c0: [550, 1028], cafe: [505, 1052], t: [668, 988], taco: [740, 1030], tran: [622, 1085]};
+const CALLE = 'cine-n-a-b-edif-w1-w2-w3-w4-pw-ps1-ps-s-c0-cafe n-c-ne-gym ne-e1-e2-e3-b0-bout-barb b0-e4-pe-ps2-ps casas-w4 ps1-p1-p2-parque-p4-p5 ps-t-taco s-tran'.split(' ').map(l => l.split('-'));
+const junto = {};
+CALLE.forEach(l => l.forEach((a, i) => { if (i) { const b = l[i - 1]; (junto[a] ??= []).push(b); (junto[b] ??= []).push(a); } }));
+const SITIOS = [
+  ['casas', 'Casas', 20, 47, 'Duerme, cocina y recibe visitas.', 'muebles, pintura, jardín', 'casa', 'en su casa, viendo su cel'],
+  ['edif', 'Edificio', 23, 23, 'Depas de tus amigos, con fiesta en la azotea.', 'adornos y comida para la fiesta', 'fiesta', 'en la fiesta de la azotea'],
+  ['cafe', 'Cafetería', 25, 63, 'Desayuna y se topa con conocidos.', 'bebidas y postres', 'cafe', 'en la cafetería, con su café'],
+  ['taco', 'Taquería', 78, 63, 'Cena con otros monitos.', 'combos y cena para dos', '', 'en la taquería, cenando'],
+  ['gym', 'Gym', 77, 24, 'Entrena, y con los días se pone fuerte.', 'membresía y ropa deportiva', 'gym', 'en el gym, entrenando'],
+  ['cine', 'Cine', 50, 18, 'Ve el estreno con quien invite.', 'boletos y palomitas', 'cine', 'en el cine, con sus palomitas'],
+  ['bout', 'Boutique', 75, 43, 'Se prueba lo nuevo de la temporada.', 'ropa y colecciones', '', 'en la boutique, viendo ropa'],
+  ['barb', 'Barbería', 87, 52, 'Se cambia el corte o se pinta el pelo.', 'cortes, tintes, barba', '', 'en la barbería, esperando turno'],
+  ['parque', 'Parque', 52, 43, 'Descansa y pasea a su mascota.', 'mascotas y juguetes', '', 'en el parque, saludando'],
+  ['tran', 'Tranvía', 47, 79, 'Se sube para ir a las otras zonas.', 'pase de viaje', '', 'esperando el tranvía']
+];
+const HACE = {casas: 6, edif: 7, cafe: 4, taco: 5, gym: 3, cine: 5, bout: 0, barb: 6, parque: 2, tran: 6};
+$('vecinos').firstElementChild.insertAdjacentHTML('beforeend', SITIOS.map((s, i) => `<button class="pin" data-s="${i}" style="left:${s[2]}%;top:${s[3]}%"><span>${s[1]}</span></button>`).join(''));
+$('sitios').innerHTML = SITIOS.map(s => `<div class="sitio"><b>${s[1]}</b>${s[4]}<i>Se vende: ${s[5]}</i></div>`).join('');
+function ruta(a, b) {
+  const de = {[a]: a}, cola = [a];
+  for (const x of cola) { if (x === b) break; for (const y of junto[x]) if (!(y in de)) { de[y] = x; cola.push(y); } }
+  const r = [b];
+  while (r[0] !== a) r.unshift(de[r[0]]);
+  return r;
+}
+const nombres = SITIOS.map(s => s[0]);
+const gente = Array.from({length: 8}, (_, i) => ({d: i ? azaroso() : null, en: nombres[(i * 3 + 4) % 10], r: null, k: 0, u: 0, x: 0, y: 0, hasta: 3 + i * 1.7, corre: (i % 4 - 1.5) * 9}));
+gente.forEach(g => { [g.x, g.y] = NODO[g.en]; });
+function manda(g, a) { if (a === g.en && !g.r) return; const desde = g.r ? g.r[Math.min(g.k + 1, g.r.length - 1)] : g.en; g.r = ruta(desde, a); g.k = -1; g.de = [g.x, g.y]; g.u = 0; g.va = a; }
+function anda(g, s, dt) {
+  if (!g.r) { if (s > g.hasta) manda(g, uno(nombres.filter(n => n !== g.en))); return; }
+  const a = g.k < 0 ? g.de : NODO[g.r[g.k]], b = NODO[g.r[g.k + 1]], dx = b[0] - a[0], dy = b[1] - a[1], largo = Math.hypot(dx, dy * 1.5) || 1;
+  g.u += dt * 52 / largo;
+  const u = Math.min(1, g.u);
+  g.x = a[0] + dx * u; g.y = a[1] + dy * u;
+  if (Math.hypot(dx, dy) > 3) g.ang = Math.atan2(dy / .354 - dx / .707, dx / .707 + dy / .354) - Math.PI / 4;
+  if (g.u < 1) return;
+  g.u = 0;
+  if (++g.k >= g.r.length - 1) { g.en = g.r[g.r.length - 1]; g.r = null; g.hasta = s + 6 + Math.random() * 9; }
+}
+const cx = $('calle').getContext('2d');
+let ultimo = 0;
+function barrio(s) {
+  const dt = Math.min(.3, s - ultimo);
+  ultimo = s;
+  gente.forEach(g => anda(g, s, dt));
+  cx.clearRect(0, 0, 560, 700);
+  for (const g of [...gente].sort((a, b) => a.y - b.y)) {
+    const i = gente.indexOf(g), sitio = SITIOS[nombres.indexOf(g.r ? g.va : g.en)];
+    const d = g.d || ponte(yo, sitio[6]), que = g.r ? 1 : HACE[g.en];
+    const x = Math.round((g.x + (g.r ? 0 : g.corre)) / 2), y = Math.round((g.y + (g.r ? 0 : Math.abs(g.corre) / 3)) / 2);
+    cx.fillStyle = '#1c0c2044';
+    cx.beginPath(); cx.ellipse(x, y, 9, 4.5, 0, 0, 7); cx.fill();
+    cx.drawImage(figura(d, que, s + i, g.r ? g.ang : .1 - g.corre / 30, .7), x - 50, y - 126);
+    if (i) continue;
+    $('tag').style.left = x / 5.6 + '%';
+    $('tag').style.top = (y - 46) / 7 + '%';
+    const q = g.r ? `Tu monito va caminando a: ${sitio[1].toLowerCase()}.` : `Tu monito está ${sitio[7]}.`;
+    if ($('anda').textContent !== q) $('anda').textContent = q;
+  }
+}
+document.querySelectorAll('[data-s]').forEach(b => b.onclick = () => {
+  const g = gente[0], a = SITIOS[b.dataset.s][0];
+  if (quieto) { g.en = a; [g.x, g.y] = NODO[a]; barrio(ultimo); } else manda(g, a);
+});
+function luz(n) { $('foto').src = n ? 'barrio-noche.webp' : 'barrio-dia.webp'; $('dia').setAttribute('aria-pressed', !n); $('noche').setAttribute('aria-pressed', n); $('calle').style.filter = n ? 'brightness(.82) saturate(.9)' : ''; }
+$('dia').onclick = () => luz(false);
+$('noche').onclick = () => luz(true);
+const h = new Date().getHours();
+luz(h < 7 || h > 18);
+
+// ---------- la multitud ----------
+let bola = Array.from({length: 120}, azaroso);
+function multitud() {
+  const c = $('gente'), w = Math.max(200, c.clientWidth / 1.6 | 0), alto = 138, x = c.getContext('2d');
+  c.width = w; c.height = alto;
+  const n = Math.ceil(w / 34) + 1;
+  for (let f = 0; f < 3; f++) for (let i = 0; i < n; i++) x.drawImage(figura(bola[(f * n + i) % 120], [0, 0, 2, 0, 7, 0, 6][(f * 5 + i * 3) % 7], i * .9 + f, (i * 7 + f * 3) % 5 * .18 - .36, 1.05), i * 34 - 50 + f % 2 * 17, 76 + f * 28 - 126);
+}
+$('otros').onclick = () => { bola = Array.from({length: 120}, azaroso); multitud(); };
+const ro = new ResizeObserver(multitud);
+ro.observe($('gente'));
+
+// ---------- a vivir ----------
+refresca();
+const seVe = new Map(), ojo = new IntersectionObserver(l => l.forEach(e => seVe.set(e.target.id, e.isIntersecting)));
+ojo.observe($('monito'));
+ojo.observe($('vecinos'));
+let va1 = 0, va2 = 0;
+barrio(0);
+grande(0);
+function vive(t) {
+  if (seVe.get('monito') && t - va1 > 45) { va1 = t; grande(t); }
+  if (seVe.get('vecinos') && t - va2 > 80) { va2 = t; barrio(t / 1000); }
+  requestAnimationFrame(vive);
+}
+if (quieto) setInterval(() => grande(performance.now()), 400); else requestAnimationFrame(vive);
+}
+</script>
+</body>
+</html>
